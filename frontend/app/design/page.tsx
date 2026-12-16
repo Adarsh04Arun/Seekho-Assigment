@@ -39,12 +39,12 @@ const CHECKS = [
 ] as const;
 
 const CHOICES = [
-  ["Start from the student's line", "Later lines that only carry the mistake forward aren't marked as new mistakes. The student has one thing to fix, not a page of red marks."],
-  ["Show the doubt", "The tutor shows how confident it is, and asks when it isn't sure, so a guess isn't passed off as a fact."],
-  ["Give every choice a reason", "Fixed rules pick the help, so a student or teacher can read why it was chosen."],
-  ["Protect the thinking", "Guardrails check each AI hint before the student sees it, and swap in a built-in one if it gives the answer away."],
-  ["Ask for proof", "Fixing a line with help isn't counted as learning. A new question without hints comes next."],
-  ["Keep nothing", "The session lives in the browser tab. There are no accounts and no database of students' mistakes."],
+  ["Start from the student's line", "If line 2 is wrong, line 5 probably is too. Marking them all would be discouraging, so the student gets one thing to fix."],
+  ["Show the doubt", "The tutor is sometimes guessing, so it says how sure it is. When it isn't sure, it asks."],
+  ["Give every choice a reason", "Fixed rules pick the help, so a student or teacher can see exactly why it was chosen."],
+  ["Protect the thinking", "A hint that gives the answer away isn't a hint. Guardrails check each one from the AI, and swap in a built-in hint if it fails."],
+  ["Ask for proof", "Getting there with help doesn't mean it stuck. So the student gets a new question, with no hints."],
+  ["Keep nothing", "Nobody needs a permanent record of their mistakes. The session lives in the browser tab, with no accounts and no database."],
 ] as const;
 
 export default function Design() {
@@ -52,14 +52,14 @@ export default function Design() {
     <main className="design">
       <header>
         <h1>One mistake, from first look to fixed</h1>
-        <p>This is what happens when a student writes <span className="m">2x + 3 = 14</span>. The labels show who does each part: the AI, plain code, or the student.</p>
+        <p>A student writes <span className="m">2x + 3 = 14</span>, and it&apos;s wrong. Here&apos;s everything that happens next, and who does it: the AI, plain code, or the student.</p>
         <nav className="jump" aria-label="On this page">
-          <a href="#agent">Agent diagram</a><a href="#turn">How one turn runs</a><a href="#calls">What the AI does</a><a href="#guardrails">Guardrails</a><a href="#why-code">Why code is in charge</a>
+          <a href="#agent">Agent diagram</a><a href="#turn">How one turn runs</a><a href="#calls">What the AI does</a><a href="#guardrails">Guardrails</a><a href="#why-code">Why code runs it</a>
         </nav>
       </header>
 
       <ol className="trace">
-        <Stage name="Read" who={["ai", "student"]} text="The AI copies a photo into text. The student corrects it before anything is marked.">
+        <Stage name="Read" who={["ai", "student"]} text="The AI copies the photo into text. It can misread, so the student fixes that before anything is marked.">
           <p className="m big">2(x + 3) = 14</p>
           <p className="m big">2x + 3 = 14</p>
         </Stage>
@@ -69,21 +69,21 @@ export default function Design() {
             <div><dt className="m"><mark>2x + 3 = 14</mark></dt><dd className="m">x = 5.5</dd></div>
           </dl>
         </Stage>
-        <Stage name="Find the cause" who={["code"]} text="The tutor makes known mistakes on purpose, and looks for one that gives the student's line.">
+        <Stage name="Find the cause" who={["code"]} text="The tutor tries common mistakes itself, to see which one gives the student's line.">
           <dl className="pairs">
             <div><dt>Multiply only the last term</dt><dd className="m">x + 6 = 14</dd></div>
             <div><dt>Multiply only the first term</dt><dd className="m"><mark>2x + 3 = 14</mark></dd></div>
           </dl>
           <p>An exact match, so it is 85% confident.</p>
         </Stage>
-        <Stage name="Update the skills" who={["code"]} text="One line is evidence about every skill it needs. The red mark shows the estimate before.">
+        <Stage name="Update the skills" who={["code"]} text="A wrong line says something about every skill it needed. The red mark shows the estimate before.">
           <Skill name="Multiplication and division facts" before={85} after={74} />
           <Skill name="Distributive property" before={60} after={31} />
         </Stage>
         <Stage name="Choose the help" who={["code"]} text="Rules pick the kind of help. The AI has no say in this.">
-          <p><strong>Ask a question.</strong> It is the first sign of this error, so test the idea before explaining it.</p>
+          <p><strong>Ask a question.</strong> It&apos;s the first time this has come up, so see what the student thinks before explaining anything.</p>
         </Stage>
-        <Stage name="Word the hint" who={["ai", "code"]} text="The AI writes the message. Code checks it for the answer, or for giving the idea away.">
+        <Stage name="Word the hint" who={["ai", "code"]} text="The AI writes the message. Code then makes sure it doesn't give the answer or the idea away.">
           <p className="say">Look at <span className="m">2(x + 3) = 14</span>. Which terms does the number outside the bracket multiply?</p>
         </Stage>
         <Stage name="Prove it" who={["student", "code"]} text="Once the line is fixed, the student solves a new question with no hints.">
@@ -94,7 +94,7 @@ export default function Design() {
 
       <section>
         <h2>When the AI has to judge the maths</h2>
-        <p>Code can check one-variable algebra exactly. In other chapters the AI judges each line, so code recalculates whatever it can. How well the two agree sets the confidence.</p>
+        <p>Code can check one-variable algebra exactly. For other chapters I need the AI&apos;s judgement, and I don&apos;t want to take its word for it. So code redoes whatever sums it can, and the tutor is only confident when the two agree.</p>
         <div className="scale">
           {CHECKS.map(([name, value]) => (
             <div key={name} className={value < 55 ? "low" : undefined}>
@@ -102,13 +102,13 @@ export default function Design() {
               <i aria-hidden="true"><b style={{ width: `${value}%` }} /></i>
             </div>
           ))}
-          <p>Below 55%, marked by the dark line, the tutor says it isn&apos;t sure and asks the student to explain. These levels were chosen by hand.</p>
+          <p>Below 55%, marked by the dark line, the tutor says it isn&apos;t sure and asks the student to explain. I chose these levels by hand.</p>
         </div>
       </section>
 
       <section>
         <h2>When a hint doesn&apos;t work</h2>
-        <p>If one kind of help doesn&apos;t work, the next try takes a different route. Change the situation to see the order change.</p>
+        <p>Saying the same thing again, only louder, doesn&apos;t help anyone. So the next try takes a different route. Change the situation below to see how.</p>
         <HelpPath />
         <p className="small">The student can also ask for the full working after two hints.</p>
       </section>
@@ -116,7 +116,7 @@ export default function Design() {
       <section>
         <h2>The choices behind it</h2>
         <dl className="choices">{CHOICES.map(([name, why]) => <div key={name}><dt>{name}</dt><dd>{why}</dd></div>)}</dl>
-        <p>On 24 algebra cases, this design named the type of mistake correctly in 23, against 12 for the same AI model given one prompt. <Link href="/docs#results">See the results and their limits</Link>.</p>
+        <p>On 24 algebra cases, this got the type of mistake right in 23. The same AI model with a single prompt got 12. <Link href="/docs#results">See the results and their limits</Link>.</p>
       </section>
 
       <Agent />

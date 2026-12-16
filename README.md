@@ -1,6 +1,8 @@
 # Maths Tutor
 
-Maths Tutor checks a student's own working, line by line, for any chapter of Class 10 maths. It finds the first line that doesn't follow, suggests a likely cause, and gives a hint so the student can fix it. If the hint doesn't help, it teaches the idea another way.
+When you get a maths question wrong, the correct answer doesn't help much. You want to know where you went wrong, and why.
+
+Maths Tutor is a working prototype that does that for Class 10 maths. A student shows it their own working, and it finds the first line that doesn't follow, works out a likely cause, and gives a hint so they can fix it themselves. If the hint doesn't click, it tries another way.
 
 The site has five pages:
 
@@ -17,11 +19,11 @@ The site has five pages:
 - **Spending:** [27% of school students](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2160863) take private coaching.
 - **Access:** almost 90% of rural 14 to 16 year olds have [a smartphone at home](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/feb/doc202524496701.pdf).
 
-Solutions are easy to get, and guided AI tutors are becoming common. Maths Tutor focuses on the moment after a wrong answer: which line failed, why, and whether the student can now do it alone. The Docs page compares it with Photomath, ChatGPT study mode, Gemini Guided Learning, Khanmigo and PhysicsWallah.
+Getting a solution is easy now, and AI tutors that guide you are becoming common too. I wanted to get one smaller thing right: the moment just after a wrong answer. Which line failed, why, and can the student now do one alone? The Docs page compares it with Photomath, ChatGPT study mode, Gemini Guided Learning, Khanmigo and PhysicsWallah.
 
 ## What makes it different
 
-Many AI maths tools produce a solution. This one works from the student's solution, and keeps the AI away from decisions that plain code can make better.
+Many AI maths tools write a solution for you. This one starts from yours, and only uses AI where plain code can't do the job better.
 
 | Design | What it does | Why it helps |
 | --- | --- | --- |
@@ -34,7 +36,7 @@ Many AI maths tools produce a solution. This one works from the student's soluti
 | **Guards the answer** | Guardrails check each AI hint before it is shown, including for the answer | The student still does the thinking |
 | **Asks for proof of learning** | Sets a new question without hints after a fix | Getting there with help isn't counted as learning |
 
-On 24 algebra cases, this approach named the type of mistake correctly in 23, against 12 for the same AI model given one prompt. [Read the results with their limits](#results).
+On 24 algebra cases, this got the type of mistake right in 23. The same AI model with a single prompt got 12. [Read the results with their limits](#results).
 
 ## How it works
 
@@ -46,17 +48,17 @@ On 24 algebra cases, this approach named the type of mistake correctly in 23, ag
 6. **Teach.** A model words the hint using short teaching notes, or a built-in hint is used.
 7. **Repeat.** The tutor reads the reply, then checks the rest of the working.
 
-After two hints the student can ask for the full working, and it is also shown when the hints run out. A similar question follows. If the working can't be prepared reliably, the tutor says so.
+After two hints the student can ask for the full working, and they get it anyway if the hints run out. Then they try a similar question. If the tutor can't prepare working it trusts, it says so.
 
-Questions beyond Class 10, such as calculus, are refused with a reason.
+If a question is beyond Class 10, like calculus, the tutor says so and doesn't try.
 
 ### The AI agent
 
 ![The agent loop: check the work, estimate skills, choose the help, word it, read the reply and repeat](frontend/public/agent.svg)
 
-Plain code in `session.py` runs the loop and calls an AI model for one narrow job at a time: reading photos, judging lines, wording hints and reading replies. Code checks each result, and the AI never picks the next step.
+Plain code in `session.py` runs the loop. It brings in an AI model for one small job at a time: reading photos, judging lines, wording hints and reading replies. Code checks what comes back, and the AI never picks the next step.
 
-**Guardrails** (`backend/app/tutoring/guardrails.py`) check AI text before a student sees it. A hint is blocked if it gives the answer away, explains too early, has a wrong calculation, praises a mistake, is unkind, asks for personal details, goes off topic or can't be read. A built-in hint is shown instead, and the reason is recorded. The rules match patterns, so they won't catch everything.
+**Guardrails** (`backend/app/tutoring/guardrails.py`) check AI text before a student sees it. A hint is blocked if it gives the answer away, explains too early, has a wrong calculation, praises a mistake, is unkind, asks for personal details, goes off topic or can't be read. A built-in hint is shown instead, and the reason is recorded. The rules look for patterns, so some things will still get through.
 
 To edit the diagram, open [`agent.excalidraw`](docs/agent.excalidraw) at [excalidraw.com](https://excalidraw.com), then export it as `frontend/public/agent.svg`.
 
@@ -69,9 +71,9 @@ To edit the diagram, open [`agent.excalidraw`](docs/agent.excalidraw) at [excali
 | Confidence | Depends on how well a known mistake explains the line | 85% when both agree, 75% from the calculation alone, 60% from the AI alone, 40% if they conflict |
 | Needs an API key | No | Yes |
 
-Below 55%, the tutor asks before it explains. These values were chosen by hand.
+Below 55%, the tutor asks before it explains. I chose these values by hand.
 
-If the main model reaches its limit, `openai/gpt-oss-20b` takes over checking and reading replies. It can't call a line wrong unless the calculation agrees.
+When the main model hits its limit, `openai/gpt-oss-20b` takes over checking and reading replies. It's weaker, so it can't call a line wrong unless the calculation agrees.
 
 ### Teaching notes
 
@@ -141,7 +143,7 @@ The site uses Next.js, React and TypeScript. The backend uses FastAPI, Python an
 
 Run the tests with `uv run --no-project pytest` in `backend`. At the last run, 242 passed and one known problem, C24 below, failed as expected.
 
-**All chapters.** On 24 cases, run once with the main model, the tutor found the first wrong line in 15 of 15 and accepted 9 of 9 correct solutions. It named the chapter in 22 of 24. This run was made before later changes to the AI instructions, so it needs repeating. [Case by case](docs/chapter-results.md).
+**All chapters.** On 24 cases, run once with the main model, the tutor found the first wrong line in 15 of 15 and accepted 9 of 9 correct solutions. It named the chapter in 22 of 24. I've changed the AI instructions since then, so this needs running again. [Case by case](docs/chapter-results.md).
 
 **Algebra, compared with one AI prompt.** The same model got the question and working in a single prompt.
 
@@ -153,18 +155,18 @@ Run the tests with `uv run --no-project pytest` in `backend`. At the last run, 2
 
 [Case by case](docs/evaluation-results.md).
 
-The same person wrote the rules, the cases and the labels, which favours the tutor. Finding the wrong line was close to a tie, and some types of mistake are a matter of judgement. The questions are short and clean, so expect lower accuracy on real work. Teaching quality was not measured.
+Don't read too much into these. The rules, the cases and the expected answers all came from this project, which favours the tutor. Finding the wrong line was close to a tie, and some types of mistake are a matter of judgement. The questions are short and tidy, and real homework isn't. None of this measures whether the tutor teaches well.
 
 To repeat these, run `evaluate_chapters.py`, or `evaluate.py --static`, with a key. Without `--static`, the results file loses its AI column.
 
 ## Limits
 
-- Outside one-variable algebra, the AI can wrongly accept or reject a line. Proofs and geometry are the least certain, because there is little to recalculate.
+- Outside one-variable algebra, the AI can pass a wrong line or reject a good one. I trust it least on proofs and geometry, where there is little to recalculate.
 - Figures are read only as a description in words. Drawn graphs and constructions can't be checked.
 - Handwriting has been tried with one person's writing, in two photos. Single characters can be misread, so compare every line with the photo.
 - `3(x + 5)` to `3x + 8` is called a calculation slip, though the student may have added instead of multiplying (case C24).
 - Two mistakes in one line usually get no named cause.
-- Skill estimates use values chosen by hand. Treat them as rough guides, not scores.
+- I picked the skill model's values by hand, so treat the estimates as a rough guide and not a score.
 - The guardrails match patterns. They catch equations, wrong sums and common phrases, not every strong hint or wrong explanation.
 - No teacher has reviewed the notes, and no real students have used the tutor.
 - Each chapter has two practice questions.
@@ -180,13 +182,13 @@ To repeat these, run `evaluate_chapters.py`, or `evaluate.py --static`, with a k
 
 ## Data and privacy
 
-The server stores nothing. The session stays in the browser tab and is cleared when the tab closes. Photos, questions and replies can be sent to Groq, so leave names and faces out of photos.
+The server stores nothing. The session stays in the browser tab and is gone when the tab closes. Photos, questions and replies can go to Groq, so leave names and faces out of photos.
 
-The expected answer travels with the session, so a student could find it with browser developer tools. The page doesn't show it.
+The expected answer travels with the session. The page never shows it, but a determined student could dig it out with browser developer tools.
 
 ## Next
 
-1. Test photo reading on handwriting from many people, with permission.
-2. Ask teachers to label student work the author hasn't seen.
-3. Set the skill model's values from that data.
-4. Compare types of help with real students, with consent and safeguards for children's data.
+1. Try photo reading on many people's handwriting, with their permission.
+2. Ask teachers to label real student work that I haven't seen.
+3. Use that data to replace the numbers I picked by hand.
+4. Find out which kinds of help work for real students, with consent and proper care for children's data.

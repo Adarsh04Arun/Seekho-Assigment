@@ -88,70 +88,70 @@ export default function Docs() {
         <nav aria-label="On this page">{SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}</nav>
       </aside>
       <article>
-        <h1 className="title">How Maths Tutor was built</h1>
+        <h1 className="title">How I built Maths Tutor</h1>
 
         <Section id="overview">
-          <p>Maths Tutor is a working prototype for Class 10 students.</p>
-          <p>An ordinary AI solver gives the right answer. That doesn&apos;t show a student which idea they are missing, and a fluent explanation can still be wrong. This tutor starts from the student&apos;s own working instead.</p>
-          <p>It rests on three assumptions:</p>
+          <p>When you get a maths question wrong, the correct answer doesn&apos;t help much. You want to know where you went wrong, and why.</p>
+          <p>Most AI solvers skip that part. They hand over a neat solution, which may not even be right, and the student still doesn&apos;t know what they misunderstood. So I built a tutor for Class 10 that starts from the student&apos;s own working. It&apos;s a working prototype, not a finished product.</p>
+          <p>I made three bets early on, and the rest of the design follows from them:</p>
           <ul>
-            <li>The first line that doesn&apos;t follow is the most useful place to start.</li>
-            <li>One wrong line is evidence of a misunderstanding, not proof of one.</li>
-            <li>Fixing a question with help is not the same as learning it, so a new question comes next.</li>
+            <li>Start at the first line that doesn&apos;t follow. Everything after it may just be carrying the same mistake.</li>
+            <li>One wrong line is a clue, not proof. It might be a real misunderstanding, or it might be a slip.</li>
+            <li>Fixing a question with help isn&apos;t the same as learning it, so the student always gets a new one to try alone.</li>
           </ul>
         </Section>
 
         <Section id="market">
-          <p>Class 10 maths is a large market with a clear problem: many students struggle, families already pay for help, and most can reach a phone.</p>
+          <p>A lot of students find Class 10 maths hard, many families already pay for help, and most teenagers have a smartphone at home. These are the numbers I found:</p>
           <ul className="facts">
             {FACTS.map(([figure, text, source, url]) => (
               <li key={figure}><strong>{figure}</strong><p>{text}</p><a className="small" href={url} target="_blank" rel="noreferrer">{source}</a></li>
             ))}
           </ul>
           <h3>Who it&apos;s for</h3>
-          <p>A Class 10 student practising alone, who has tried a question, got it wrong, and has no one to ask which step failed.</p>
+          <p>Picture a Class 10 student practising at home. They&apos;ve tried a question, got it wrong, and there&apos;s nobody around to ask which step failed. That&apos;s who this is for.</p>
           <h3>What students can use today</h3>
           <Table head={["Product", "What it offers", "Where Maths Tutor focuses"]} rows={RIVALS.map(([name, url, offers, focus]) => [
             <a key={name} href={url} target="_blank" rel="noreferrer">{name}</a>, offers, focus,
           ])} />
-          <p className="small">Based on each company&apos;s own descriptions and press coverage, checked in December 2026. The products were not tested side by side, and some may do more than is listed.</p>
+          <p className="small">I took this from each company&apos;s own pages and press coverage in December 2026. I haven&apos;t tested the products side by side, and some may do more than I&apos;ve listed.</p>
           <h3>The opening</h3>
-          <p>Getting a solution is easy now, and guided AI tutors are becoming common. The narrower job is the moment after a wrong answer: which line failed, why, and whether the student can now do it alone. Maths Tutor is built for that job.</p>
-          <h3>Still to prove</h3>
+          <p>Getting a solution is easy now, and AI tutors that guide you are becoming common too. What I wanted to get right is smaller: the moment just after a wrong answer. Which line failed? Why? And can the student now do one alone?</p>
+          <h3>What I don&apos;t know yet</h3>
           <ul>
-            <li>Whether students will type or photograph their working, not only the question.</li>
-            <li>Whether finding the mistake brings them back more than a full solution does.</li>
-            <li>Who pays: families, schools, or a learning app that adds it as a feature.</li>
+            <li>Will students bother to type or photograph their working, and not just the question?</li>
+            <li>Does finding their mistake bring them back more than a full solution would?</li>
+            <li>Who would pay for it: families, schools, or a learning app that adds it as a feature?</li>
           </ul>
         </Section>
 
         <Section id="how">
-          <p>The <Link href="/design">Design page</Link> follows one mistake through these steps and explains the choices behind them.</p>
+          <p>The <Link href="/design">Design page</Link> walks through one real example. Here&apos;s the short version:</p>
           <ol className="steps">
-            <li><strong>Read</strong> An AI vision model copies the photos into text. The student reviews every line before it is checked.</li>
+            <li><strong>Read</strong> An AI model copies the photos into text. It sometimes misreads, so the student looks over every line first.</li>
             <li><strong>Check</strong> Each line is compared with the ones before it, to find the first that doesn&apos;t follow.</li>
-            <li><strong>Diagnose</strong> The tutor looks for a likely cause and gives its confidence. If it isn&apos;t sure, it asks.</li>
+            <li><strong>Diagnose</strong> The tutor looks for a likely cause and says how sure it is. If it isn&apos;t sure, it asks.</li>
             <li><strong>Estimate</strong> Skill estimates go up or down with each piece of evidence.</li>
-            <li><strong>Choose</strong> Fixed rules pick the type of help. The AI never makes this choice.</li>
+            <li><strong>Choose</strong> Fixed rules pick the type of help. I kept this choice away from the AI.</li>
             <li><strong>Teach</strong> AI words the hint using short teaching notes, or a built-in hint is used. Guardrails check every AI hint first.</li>
             <li><strong>Repeat</strong> The reply is read, the estimates change, and the rest of the working is checked.</li>
           </ol>
         </Section>
 
         <Section id="checking">
-          <p>There are two ways of checking. The tutor says which one it used.</p>
+          <p>Simple algebra can be checked exactly, so I don&apos;t use AI for it. Everything else needs an AI&apos;s judgement, with code checking the numbers behind it. The tutor says which one it used.</p>
           <Table head={["", "Algebra in one variable", "Every other chapter"]} rows={[
             ["Who judges each line", "Exact rules and SymPy", "An AI model"],
             ["Second check", "Not needed", "Code recalculates the numbers and solves pairs of linear equations"],
             ["Confidence", "Depends on how well a known mistake explains the line", "Highest when both checks agree"],
             ["Needs an AI key", "No", "Yes"],
           ]} />
-          <p>If the main AI model reaches its limit, a smaller one takes over. It can&apos;t call a line wrong unless the calculation agrees. The tutor says it isn&apos;t sure and asks the student to explain.</p>
-          <p>Questions beyond Class 10, such as calculus or logarithms, are refused with a reason.</p>
+          <p>If the main AI model reaches its limit, a smaller one takes over. I don&apos;t trust that one as much, so it can&apos;t call a line wrong unless the calculation agrees. Otherwise the tutor says it isn&apos;t sure and asks the student to explain.</p>
+          <p>If a question is beyond Class 10, like calculus or logarithms, the tutor says so and doesn&apos;t try.</p>
         </Section>
 
         <Section id="teaching">
-          <p>The rules are simple enough to read and change:</p>
+          <p>A teacher should be able to read these rules and argue with them, so they&apos;re short:</p>
           <Table head={["What happened", "What the tutor does"]} rows={[
             ["A slip in a calculation", "Gives a small hint"],
             ["First sign of a wrong idea", "Asks a question"],
@@ -160,14 +160,14 @@ export default function Docs() {
             ["The line is fixed", "Checks the lines below it"],
             ["Hints run out, or the student asks after two", "Shows the full working, then sets a similar question"],
           ]} />
-          <p>If the working can&apos;t be prepared reliably, the tutor says so and doesn&apos;t show it.</p>
+          <p>If the tutor can&apos;t prepare working it trusts, it says so and doesn&apos;t show a guess.</p>
           <h3>Teaching notes</h3>
-          <p>51 short original notes describe common mistakes and how to teach them, across all 14 chapters. Keyword search finds the ones that fit, and the AI uses them to word a hint. A teacher has not reviewed them yet.</p>
+          <p>The tutor has 51 short notes on common mistakes and how to teach them, covering all 14 chapters. It searches them by keyword and gives the AI the ones that fit when it words a hint. No teacher has reviewed them yet, and one should.</p>
         </Section>
 
         <Section id="skills">
-          <p>Each skill has an estimate from 0 to 100%. A correct line is expected only if the student has every skill it needs, apart from slips and lucky guesses. Wrong lines lower the linked skills, and correct ones raise them. A correct line after a hint counts for less.</p>
-          <p>The starting values, slip rate and guess rate were chosen by hand. Treat the numbers as rough guides, not scores.</p>
+          <p>The tutor keeps a running guess, from 0 to 100%, of how well the student knows each skill. A wrong line pulls down the skills it needed, and a correct one pushes them up. Getting it right after a hint counts for less, because the hint did some of the work.</p>
+          <p>I picked the starting values by hand, so treat these numbers as a rough guide and not a score.</p>
         </Section>
 
         <Section id="stack">
@@ -179,7 +179,7 @@ export default function Docs() {
             ["Tests", "pytest", "Maths, tutoring, API and guardrails"],
             ["Hosting", "Vercel for the site, Render for the service", "Deployed separately"],
           ]} />
-          <p>There is no database and no agent framework. The loop that runs the tutor is ordinary Python, shown in the <Link href="/design#agent">agent diagram</Link>.</p>
+          <p>I didn&apos;t use a database or an agent framework, because this didn&apos;t need either. The loop that runs the tutor is ordinary Python, and you can see it in the <Link href="/design#agent">agent diagram</Link>.</p>
         </Section>
 
         <Section id="code">
@@ -205,16 +205,16 @@ export default function Docs() {
         </Section>
 
         <Section id="session">
-          <p>One JSON object holds everything the tutor knows. The browser sends it with each reply and gets a new one back. This is a shortened one for the first example student:</p>
+          <p>Everything the tutor knows sits in one JSON object. The browser sends it with each reply and gets an updated one back. Here&apos;s a shortened one for the first example student:</p>
           <pre tabIndex={0}><code>{SESSION}</code></pre>
-          <p><strong>The trade-off:</strong> there is no database to run or secure, and the service can restart without losing anyone&apos;s place. But progress can&apos;t move to another device, and a student could edit their own session.</p>
+          <p><strong>The trade-off:</strong> I have no database to run or secure, and the service can restart without anyone losing their place. The catch is that progress can&apos;t move to another device, and a student could edit their own session.</p>
         </Section>
 
         <Section id="algorithms">
           <h3>Comparing two lines of algebra</h3>
-          <p>A custom parser turns each line into a polynomial. Two equations match if they have the same set of solutions, so any valid method is accepted, not only the textbook one. Lines are limited to 120 characters and degree 6.</p>
+          <p>A small parser turns each line into a polynomial. Two equations match if they have the same solutions, so a student can use any valid method and not just the textbook one. Lines can be up to 120 characters and degree 6.</p>
           <h3>Finding the cause</h3>
-          <p>Each known mistake is a rule that makes the same error on purpose. If applying it to the last correct line gives what the student wrote, that is the likely cause.</p>
+          <p>The tutor makes the mistake itself. Each common error is written as a rule that gets the maths wrong on purpose. If running one on the last correct line gives what the student wrote, that&apos;s probably what happened.</p>
           <Table head={["Evidence", "Confidence"]} rows={[
             ["A known mistake gives the student's exact line", "85%"], ["A known mistake, then correct steps, leads to it", "60%"],
             ["Only one number or sign is off", "50% or 75%"],
@@ -226,16 +226,16 @@ export default function Docs() {
             ["The AI and the calculation", "85%"], ["Only the calculation", "75%"], ["Only the AI, with nothing to recalculate", "60%"], ["They disagree", "40%"],
           ]} />
           <h3>The skill model</h3>
-          <p>It is a small version of the DINA model. The code lists every combination of skills a student might have, and uses Bayes&apos; rule to score each one:</p>
+          <p>This is a small version of the DINA model. The code lists every combination of skills a student might have, then uses Bayes&apos; rule to score how well each one fits what they wrote:</p>
           <pre tabIndex={0}><code>{`P(correct line) = 0.9   if every needed skill is known (10% slips)
                   0.2   if one is missing (lucky guess)
                   0.4   if one is missing, after a hint
 
 score(combination) = prior × product of P(evidence) ^ confidence
 mastery(skill)     = share of the score where the skill is known`}</code></pre>
-          <p><strong>For example:</strong> when the first example student multiplies only part of a bracket, the distributive property drops from 60% to 31% and multiplication from 85% to 74%. The skill that was less certain takes more of the blame.</p>
+          <p><strong>For example:</strong> when the first example student multiplies only part of a bracket, the distributive property drops from 60% to 31% and multiplication from 85% to 74%. The tutor was less sure of the first one to begin with, so it takes more of the blame.</p>
           <h3>Finding teaching notes</h3>
-          <p>BM25, a standard keyword ranking method, searches the 51 notes in memory. With so few notes, it needs no vector database.</p>
+          <p>BM25, a standard way to rank text by keywords, searches the notes in memory. With only 51 of them, a vector database would be overkill.</p>
         </Section>
 
         <Section id="models">
@@ -269,46 +269,46 @@ mastery(skill)     = share of the score where the skill is known`}</code></pre>
 
         <Section id="results">
           <h3>All chapters</h3>
-          <p>On 24 questions across the 14 chapters, run once with the main AI model:</p>
+          <p>I ran 24 questions across the 14 chapters, once, with the main AI model:</p>
           <Table head={["Measure", "Result"]} rows={[
             ["First wrong line found", "15 of 15"], ["Correct solutions accepted", "9 of 9"], ["Chapter identified", "22 of 24"],
           ]} />
-          <p>This run was made before later changes to the AI instructions, and needs repeating.</p>
+          <p>I&apos;ve changed the AI instructions since then, so this needs running again.</p>
           <h3>Algebra, compared with one AI prompt</h3>
           <Table head={["Measure, 24 cases", "This tutor", "AI alone"]} rows={[
             ["First wrong line", "24 of 24", "23 of 24"],
             ["Type of mistake", "23 of 24", "12 of 24"],
             ["Cause claimed without support", "0 of 5", "2 of 5"],
           ]} />
-          <p>Read these with care. The same person wrote the rules, questions and labels, which favours the tutor. The questions are short and clean, so expect lower accuracy on real work. Teaching quality was not measured.</p>
+          <p>Don&apos;t read too much into these. The rules, the questions and the expected answers all came from this project, which favours the tutor. The questions are also short and tidy, and real homework isn&apos;t. And none of this measures whether the tutor teaches well.</p>
         </Section>
 
         <Section id="limits">
           <ul>
-            <li>Outside one-variable algebra, the AI can wrongly accept or reject a line. Proofs and geometry are the least certain.</li>
-            <li>Figures are read only as a description in words. Drawn graphs and constructions can&apos;t be checked.</li>
-            <li>Handwriting has been tried with one person&apos;s writing. Sideways photos are misread, and single characters can be wrong even when upright.</li>
+            <li>Outside one-variable algebra, the AI can pass a wrong line or reject a good one. Proofs and geometry are where I trust it least.</li>
+            <li>It can&apos;t really see a figure, only a description of it in words. So it can&apos;t check a drawn graph or construction.</li>
+            <li>Photo reading has only been tried on one person&apos;s handwriting. Sideways photos get misread, and even upright ones can have a character wrong.</li>
             <li>Each chapter has two practice questions.</li>
             <li>The guardrails match patterns. They catch equations, wrong sums and common phrases, not every strong hint or wrong explanation.</li>
-            <li>The free AI plan covers roughly 35 to 50 chapter checks or replies a day, shared by everyone.</li>
-            <li>No real students have used it yet.</li>
+            <li>On the free AI plan, everyone shares roughly 35 to 50 chapter checks or replies a day.</li>
+            <li>No real students have used it yet. That&apos;s the biggest gap.</li>
           </ul>
         </Section>
 
         <Section id="privacy">
           <ul>
             <li>The server stores nothing. The current session stays in the browser tab and is cleared when the tab closes.</li>
-            <li>Photos, questions and replies can be sent to Groq to be read and checked. Leave names and faces out of photos.</li>
-            <li>The expected answer travels with the session, so a student could find it with browser developer tools. The page never shows it.</li>
+            <li>Photos, questions and replies can go to Groq to be read and checked, so leave names and faces out of photos.</li>
+            <li>The expected answer travels with the session. The page never shows it, but a determined student could dig it out with browser developer tools.</li>
           </ul>
         </Section>
 
         <Section id="next">
           <ol className="steps">
-            <li>Test photo reading on handwriting from many people, with permission.</li>
-            <li>Ask teachers to label student work that the author hasn&apos;t seen.</li>
-            <li>Set the skill model&apos;s values from that data.</li>
-            <li>Compare types of help with real students, with consent and safeguards for children&apos;s data.</li>
+            <li>Try photo reading on many people&apos;s handwriting, with their permission.</li>
+            <li>Ask teachers to label real student work that I haven&apos;t seen.</li>
+            <li>Use that data to replace the numbers I picked by hand.</li>
+            <li>Find out which kinds of help work for real students, with consent and proper care for children&apos;s data.</li>
           </ol>
         </Section>
       </article>

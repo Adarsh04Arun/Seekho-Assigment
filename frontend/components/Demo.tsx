@@ -28,8 +28,8 @@ export function Demo({ setup }: { setup: Setup }) {
 
   return (
     <>
-      <p className="lead">Two students make the same mistake. Step through their replies to see the tutor help each one differently.</p>
-      <p className="small">The students are simulated and their replies are scripted. The tutor&apos;s decisions are not.</p>
+      <p className="lead">Two students make the same mistake, but they don&apos;t need the same help. Step through their replies and watch the tutor adjust.</p>
+      <p className="small">The students aren&apos;t real and their replies are scripted. The tutor&apos;s decisions are its own.</p>
       <div className="controls">
         <button className="primary" onClick={next} disabled={busy || turn >= turns}>
           {turn >= turns ? "All replies shown" : "Show next replies"}
