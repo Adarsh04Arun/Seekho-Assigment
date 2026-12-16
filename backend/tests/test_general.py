@@ -1,0 +1,162 @@
+import json
+
+import pytest
+
+from app import knowledge, llm
+from app.diagnosis.skill_map import PRACTICE
+from app.mathematics.numeric import NotNumeric, check_line, evaluate, solve_pair
+from app.schemas import AnswerKey, ExtractedProblem, MathStep
+from app.session import respond, start
+from app.tutoring.tutor import reveals_key
+
+LOAD = lambda name: json.loads((knowledge.DATA / name).read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Area = 22/7 × 7 × 7 = 154 cm²", True), ("= 22/7 * 49 = 144", False), ("sin 30° + cos 60° = 1", True),
+    ("tan 45° = 0", False), ("sin² 30 + cos² 30 = 1", True), ("mean = 1234/30 = 41.13", True), ("13 × 12 = 146", False),
+    ("h = 30√3 = 51.96 m", True), ("5 = 0, so there is no solution", None), ("5 = 0", None), ("2 × 3 = 6 ≠ 7", None),
+    ("tan 30 = 1/√3 so 3 + 4 = 7", True), ("tan 45 = 1, so 3 + 4 = 8", False), ("tan 60° = 30/h", None), ("OA is perpendicular to PA", None), ("", None),
+])
+def test_recalculating_a_line(text, expected):
+    assert check_line(text)[0] is expected
+
+
+@pytest.mark.parametrize("text", ["9^9^9^9", "1/0", "tan 90", "(" * 400, "__import__('os')", "sqrt(0-4)", "x"])
+def test_calculator_refuses_bad_input(text):
+    with pytest.raises(NotNumeric):
+        evaluate(text)
+
+
+@pytest.mark.parametrize("question,solution", [
+    ("1. x + 2y + 1 = 0\n2x - 3y - 12 = 0", {"x": 3, "y": -2}), ("Solve x + y = 14 and x - y = 4", {"x": 9, "y": 5}),
+    ("x + 2y = 3; 2x + 4y = 6", None), ("xy = 3 and x + y = 4", None), ("Solve 2(x+3) = 14", None),
+])
+def test_solves_pairs_itself(question, solution):
+    assert solve_pair(question) == (pytest.approx(solution) if solution else None)
+
+
+def test_every_chapter_has_checked_practice_and_notes():
+    for chapter in range(1, 15):
+        assert sum(i["target"] == f"C{chapter}" for i in PRACTICE) >= 2
+        assert sum(n["chapter"] == chapter for n in LOAD("chapter_notes.json")) >= 2
+    lines = [i["check"] for i in PRACTICE] + [c for n in LOAD("chapter_notes.json") for c in n["checks"]]
+    assert [line for line in lines if check_line(line)[0] is not True] == []
+
+
+ANSWER = {"supported": True, "chapter": 3, "final_answer": "x = 3, y = -2", "error_category": "conceptual",
+          "mistake": "Only one term was multiplied.", "idea": "The 2 multiplies both terms.",
+          "corrected_line": "-2 - 4y - 3y - 12 = 0", "values": [], "finished": False}
+PAIR = ["x = -1 - 2y", "2(-1 - 2y) - 3y - 12 = 0", "-2 - 2y - 3y - 12 = 0"]
+
+
+def begin(monkeypatch, question, steps, wrong=None, reply=None, **changes):
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    answer = ANSWER | changes | {"lines": [
+        {"line": i, "verdict": "incorrect" if i == wrong else "correct"} for i in range(1, len(steps) + 1)]}
+
+    def fake(system, text, schema, **options):
+        fields = schema["properties"]
+        if "lines" in fields:
+            return answer
+        if "verdict" in fields:
+            return {"verdict": reply, "evidence": "quoted", "mistake": "m", "idea": "i"}
+        raise llm.LLMUnavailable("use the built-in message")
+
+    monkeypatch.setattr(llm, "generate_json", fake)
+    return start(ExtractedProblem(question_text=question, student_steps=[
+        MathStep(step_number=i, expression=s) for i, s in enumerate(steps, 1)]))
+
+
+def test_confidence_is_high_when_both_checks_agree(monkeypatch):
+    session = begin(monkeypatch, "x + 2y + 1 = 0; 2x - 3y - 12 = 0", PAIR, wrong=3)
+    assert (session.diagnosis.first_suspected_step, session.diagnosis.confidence) == (3, 0.85)
+    assert session.state.mastery["C3"] < session.state.prior["C3"]
+
+
+def test_calculation_catches_what_the_ai_missed(monkeypatch):
+    session = begin(monkeypatch, "x + 2y + 1 = 0; 2x - 3y - 12 = 0", PAIR, wrong=None)
+    assert session.diagnosis.first_suspected_step == 3
+    assert session.key.corrected_line == ""
+
+
+def test_asks_when_the_ai_flags_a_line_whose_numbers_agree(monkeypatch):
+    session = begin(monkeypatch, "Find the area of the circle.", ["A = 22/7 × 49 = 154"], wrong=1, chapter=11,
+                    error_category="arithmetic")
+    assert session.diagnosis.requires_clarification
+    assert session.state.mastery == session.state.prior
+
+
+def test_line_starting_with_equals_is_checked_against_the_one_above(monkeypatch):
+    session = begin(monkeypatch, "Find the volume.", ["V = 22/7 × 7 × 7 × 10", "= 1440 cm³"], wrong=None, chapter=12)
+    assert session.diagnosis.first_suspected_step == 2
+
+
+def test_right_sums_do_not_lower_confidence_in_a_wrong_method(monkeypatch):
+    session = begin(monkeypatch, "Find the LCM of 12 and 18.", ["LCM = 2 × 3 = 6"], wrong=1, chapter=1)
+    assert session.diagnosis.confidence == 0.6
+
+
+def test_proof_is_never_claimed_with_high_confidence(monkeypatch):
+    session = begin(monkeypatch, "Prove that √2 is irrational.", ["Let √2 = a/b"], wrong=1, chapter=1)
+    assert session.diagnosis.confidence == 0.6
+
+
+def test_correct_work_moves_to_a_question_from_the_same_chapter(monkeypatch):
+    session = begin(monkeypatch, "Find the mean.", ["Sum = 360", "Mean = 360/20 = 18"], chapter=13, finished=True,
+                    reply="finished")
+    assert session.phase == "transfer" and session.used_items == ["P13-1"]
+    assert respond(session, "16").phase == "complete"
+
+
+def test_wrong_sums_in_a_reply_are_caught_without_the_ai(monkeypatch):
+    session = begin(monkeypatch, "Find the mean.", ["Mean = 360/3 = 120"], wrong=1, chapter=13, reply="finished")
+    session = respond(session, "Mean = 360/20 = 19")
+    assert session.phase == "tutoring" and "numbers don't agree" in session.state.intervention_history[0].outcome
+
+
+def test_correct_reply_with_two_statements_is_not_called_wrong(monkeypatch):
+    session = begin(monkeypatch, "Find the height of the tower.", ["tan 30° = 30/h"], wrong=1, chapter=9,
+                    values=[{"letter": "h", "value": 17.32}], reply="finished")
+    session = respond(session, "tan 30 = h/30 so h = 30/√3 = 10√3")
+    assert session.phase == "transfer" and session.original_corrected
+
+
+def test_a_line_confirmed_by_calculation_does_not_need_the_ai(monkeypatch):
+    session = begin(monkeypatch, "x + 2y + 1 = 0; 2x - 3y - 12 = 0", PAIR, wrong=3, reply="confirms_error")
+    assert respond(session, "-2 - 4y - 3y - 12 = 0").phase == "transfer"
+
+
+def test_a_fix_is_recognised_after_another_wrong_reply(monkeypatch):
+    session = begin(monkeypatch, "Solve by substitution.", PAIR, wrong=3, reply="new_error")
+    session = respond(session, "the 2 only goes with the -1")
+    assert respond(session, "-2 - 4y - 3y - 12 = 0").phase == "transfer"
+
+
+def test_chapter_hints_never_come_from_the_smaller_model(monkeypatch):
+    calls = []
+    session = begin(monkeypatch, "Find the mean.", ["Mean = 360/3 = 120"], wrong=1, chapter=13, reply="unclear")
+    answer = llm.generate_json
+    monkeypatch.setattr(llm, "generate_json", lambda s, t, schema, **o: calls.append((schema, o)) or answer(s, t, schema))
+    respond(session, "no idea")
+    hint = next(o for schema, o in calls if "message" in schema["properties"])
+    assert hint["wording"] is False and hint["fallback"] is False
+
+
+def test_copying_a_true_line_is_not_progress(monkeypatch):
+    session = begin(monkeypatch, "x + 2y + 1 = 0; 2x - 3y - 12 = 0", PAIR, wrong=3, reply="unclear")
+    assert respond(session, "x + 2y + 1 = 0").phase == "tutoring"
+
+
+def test_plain_algebra_still_uses_the_exact_checker(monkeypatch):
+    session = begin(monkeypatch, "Solve 2(x + 3) = 14", ["2x + 3 = 14"], wrong=None)
+    assert session.mode == "algebra" and session.diagnosis.rule == "partial_distribution"
+
+
+@pytest.mark.parametrize("text,leaks", [
+    ("It should read PT² = 100 − 36.", True), ("The tangent is 8 cm long, so PT = 8.", True), ("So PT^2 = 64.", True),
+    ("Where is the right angle in this triangle?", False), ("You used 100 + 36. Which side is the longest?", False),
+])
+def test_key_guard(text, leaks):
+    key = AnswerKey(chapter=10, corrected_line="PT^2 = 100 - 36 = 64", final_answer="8 cm")
+    assert reveals_key(text, key, "P is 10 cm from O. PT^2 = 100 + 36") is leaks

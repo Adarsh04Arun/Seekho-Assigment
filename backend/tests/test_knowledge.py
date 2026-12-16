@@ -38,7 +38,7 @@ def test_notes_have_correct_maths_and_real_rules(note):
         assert equivalent(parse_line(before), parse_line(after)), (before, after)
 
 
-@pytest.mark.parametrize("rule", MISCONCEPTIONS)
+@pytest.mark.parametrize("rule", MISCONCEPTIONS.keys() - {"general"})
 def test_every_mistake_has_a_note(rule):
     found = knowledge.search(rule, MISCONCEPTIONS[rule]["skills"][0], "2(x+3)=14")
     assert found and all(rule in n["rules"] for n in found)

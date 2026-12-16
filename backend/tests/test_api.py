@@ -68,6 +68,13 @@ def test_ambiguous_photos_ask_for_confirmation(monkeypatch, confidence, ambiguit
     assert send_photos().json()["needs_student_confirmation"] is confirm
 
 
+def test_several_equations_in_a_photo_stay_with_the_instruction(monkeypatch):
+    use_llm(monkeypatch, {"question_text": "Solve:", "question_expression": "x + y = 3\\nx - y = 1",
+                          "student_steps": [{"expression": "2x = 4"}], "confidence": 0.95, "ambiguities": []})
+    found = send_photos().json()
+    assert found["question_text"] == "Solve:\nx + y = 3\nx - y = 1" and found["question_expression"] == ""
+
+
 @pytest.mark.parametrize("text,leaks", [
     ("Which terms does the 2 multiply in 2(x + 3) = 14?", False),
     ("You wrote 2x + 3 = 14. What happened to the 3?", False),
@@ -118,6 +125,22 @@ def test_groq_request_uses_the_right_model_and_a_strict_schema(monkeypatch):
     strict = text["response_format"]["json_schema"]["schema"]
     for part, field in ((strict, "a"), (strict["properties"]["a"]["items"], "b")):
         assert part["required"] == [field] and part["additionalProperties"] is False
+
+
+def test_switches_model_at_the_limit(monkeypatch):
+    used = []
+
+    def post(url, headers, json, timeout):
+        used.append(json["model"])
+        full = json["model"] == "openai/gpt-oss-120b"
+        return httpx.Response(429 if full else 200, request=httpx.Request("POST", url),
+                              json={"choices": [{"message": {"content": "{}"}}]})
+
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.setattr(httpx, "post", post)
+    llm._calls.clear()
+    assert llm.generate_json("s", "t", {"type": "object", "properties": {}}) == {}
+    assert used == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
 
 
 def test_groq_rate_limit_is_explained(monkeypatch):
