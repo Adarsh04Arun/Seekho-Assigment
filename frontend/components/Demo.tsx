@@ -28,6 +28,8 @@ export function Demo({ setup }: { setup: Setup }) {
 
   return (
     <>
+      <p className="lead">Two students make the same mistake. Step through their replies to see the tutor help each one differently.</p>
+      <p className="small">The students are simulated and their replies are scripted. The tutor&apos;s decisions are not.</p>
       <div className="controls">
         <button className="primary" onClick={next} disabled={busy || turn >= turns}>
           {turn >= turns ? "All replies shown" : "Show next replies"}
@@ -35,7 +37,7 @@ export function Demo({ setup }: { setup: Setup }) {
         <button className="plain" onClick={() => { setSessions(first); setTurn(0); setError(""); }} disabled={busy || turn === 0}>
           Start over
         </button>
-        <p>Reply {turn} of {turns}. The students are simulated and their replies are scripted. The tutor&apos;s decisions are not.</p>
+        <p className="small">Reply {turn} of {turns}</p>
       </div>
       {error && <p className="notice" role="alert">{error}</p>}
       <div className="pair">

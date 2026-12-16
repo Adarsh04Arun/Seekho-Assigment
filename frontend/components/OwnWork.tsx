@@ -6,13 +6,20 @@ import { Notebook } from "./Notebook";
 import { Photo } from "./Photo";
 import { Reasoning } from "./Reasoning";
 
-export function OwnWork({ setup }: { setup: Setup }) {
+const SAMPLE = {
+  question: "Find the 10th term of the AP 2, 7, 12, ...",
+  working: "a = 2, d = 5\na_10 = 2 + 10 × 5\n= 52",
+};
+
+type Props = { setup: Setup; session?: Session; setSession: (session?: Session) => void };
+
+export function OwnWork({ setup, session, setSession }: Props) {
   const [question, setQuestion] = useState("");
   const [working, setWorking] = useState("");
   const [photos, setPhotos] = useState<{ question?: Blob; attempt?: Blob }>({});
+  const [usePhotos, setUsePhotos] = useState(false);
   const [sideways, setSideways] = useState(false);
   const [unsure, setUnsure] = useState<string[]>();
-  const [session, setSession] = useState<Session>();
   const [reply, setReply] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -67,24 +74,37 @@ export function OwnWork({ setup }: { setup: Setup }) {
           {alert}
           <button className="plain" onClick={() => { setSession(undefined); setReply(""); setError(""); }}>Check another question</button>
         </div>
-        <Reasoning session={session} skills={setup.skills} />
+        <Reasoning session={session} skills={setup.skills} mine />
       </div>
     );
   }
 
   return (
-    <form className={setup.photo_reading ? "entry with-photos" : "entry"} onSubmit={check}>
-      {setup.photo_reading ? (
-        <fieldset>
-          <legend>Add photos</legend>
-          <p>The photos go to Groq, an AI service, to be read. Leave names and faces out of the picture.</p>
+    <>
+      <div className="intro">
+        <h2 className="title">Check your working</h2>
+        {setup.photo_reading && (
+          <p className="options">
+            <button type="button" className="secondary" aria-expanded={usePhotos} onClick={() => setUsePhotos(!usePhotos)}>
+              {usePhotos ? "Hide photos" : "Use photos"}
+            </button>
+            <button type="button" className="plain" onClick={() => { setQuestion(SAMPLE.question); setWorking(SAMPLE.working); setUnsure(undefined); }}>
+              Fill in an example
+            </button>
+          </p>
+        )}
+      </div>
+    <form className={usePhotos ? "entry with-photos" : "entry"} onSubmit={check}>
+      {setup.photo_reading && (
+        <div className="photos" hidden={!usePhotos}>
+          <p className="small">The photos go to Groq, an AI service, to be read. Leave names and faces out of the picture.</p>
           <Photo label="Photo of the question" onChange={(question) => setPhotos((p) => ({ ...p, question }))} />
           <Photo label="Photo of your working" onChange={(attempt) => setPhotos((p) => ({ ...p, attempt }))} />
           <button type="button" className="secondary" onClick={readPhotos} disabled={!!busy || !photos.question || !photos.attempt}>
             {busy === "read" ? "Reading photos" : "Read photos"}
           </button>
-        </fieldset>
-      ) : <p className="notice lead">Photo reading is not set up on this server. Type your working below.</p>}
+        </div>
+      )}
       <div className="fields">
       {unsure && (
         <div className="notice" role="status">
@@ -94,11 +114,11 @@ export function OwnWork({ setup }: { setup: Setup }) {
         </div>
       )}
       <label>Question
-        <textarea className="hand" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} required maxLength={1400}
+        <textarea className="maths" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} required maxLength={1400}
           placeholder="Find the 10th term of the AP 2, 7, 12, ..." spellCheck={false} />
       </label>
       <label>Your working, one line at a time
-        <textarea className="hand" rows={6} value={working} onChange={(e) => setWorking(e.target.value)} required maxLength={1500}
+        <textarea className="maths" rows={6} value={working} onChange={(e) => setWorking(e.target.value)} required maxLength={1500}
           placeholder={"a = 2, d = 5\na_10 = 2 + 10 × 5\n= 52"} spellCheck={false} />
       </label>
       <p className="small">
@@ -111,5 +131,6 @@ export function OwnWork({ setup }: { setup: Setup }) {
       <button className="primary" disabled={!!busy}>{busy === "check" ? "Checking each line" : "Check working"}</button>
       </div>
     </form>
+    </>
   );
 }

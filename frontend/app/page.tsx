@@ -1,44 +1,52 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Demo } from "@/components/Demo";
+import { useEffect, useState } from "react";
 import { OwnWork } from "@/components/OwnWork";
-import { getSetup, message, type Setup } from "@/lib/api";
+import { Ready } from "@/components/Ready";
+import type { Session } from "@/lib/api";
+
+const SAVED = "maths-tutor-session-1";
 
 export default function Page() {
-  const [setup, setSetup] = useState<Setup>();
-  const [error, setError] = useState("");
-  const [view, setView] = useState<"demo" | "own">("demo");
+  const [session, setSession] = useState<Session>();
 
-  const load = useCallback(() => {
-    setError("");
-    getSetup().then(setSetup, (e) => setError(message(e)));
+  // Kept for this tab only, so opening the docs or refreshing doesn't lose the work.
+  useEffect(() => {
+    try { const saved = sessionStorage.getItem(SAVED); if (saved) setSession(JSON.parse(saved)); } catch { /* start fresh */ }
   }, []);
-  useEffect(load, [load]);
+  function keep(next?: Session) {
+    setSession(next);
+    try { next ? sessionStorage.setItem(SAVED, JSON.stringify(next)) : sessionStorage.removeItem(SAVED); } catch { /* storage is off */ }
+  }
 
   return (
-    <main>
-      <header className="top">
-        <h1>Two students, one mistake, two ways to help</h1>
-        <p>
-          This Class 10 maths tutor checks each line of working, works out which idea might be missing, and changes its
-          approach when a hint doesn&apos;t work.
-        </p>
-        <nav aria-label="Choose a view">
-          <button aria-pressed={view === "demo"} onClick={() => setView("demo")}>Compare two students</button>
-          <button aria-pressed={view === "own"} onClick={() => setView("own")}>Check your own working</button>
-        </nav>
-      </header>
-      {error ? (
-        <p className="notice" role="alert">{error} <button className="plain" onClick={load}>Try again</button></p>
-      ) : !setup ? (
-        <p className="notice" role="status">Opening the notebooks. If the server has been asleep, this can take a minute.</p>
-      ) : (
-        <>
-          <div hidden={view !== "demo"}><Demo setup={setup} /></div>
-          <div hidden={view !== "own"}><OwnWork setup={setup} /></div>
-        </>
+    <>
+      {!session && (
+        <section className="hero">
+          <div>
+            <div>
+              <h1>Find the step that went wrong</h1>
+              <p>Get a hint for the exact line you&apos;re stuck on, and fix it yourself. For every chapter of Class 10 maths.</p>
+              <a className="cta" href="#start">Check your working</a>
+            </div>
+            <figure className="maths" aria-label="Example: to find the 10th term of 2, 7, 12, a student writes a10 = 2 + 10 × 5. The tutor asks how many jumps there are from the 1st term to the 10th.">
+              <p>2, 7, 12, … 10th term?</p>
+              <p><mark>a₁₀ = 2 + 10 × 5</mark></p>
+              <figcaption>How many jumps are there from the 1st term to the 10th?</figcaption>
+            </figure>
+          </div>
+        </section>
       )}
-    </main>
+      <main id="start">
+        <Ready>{(setup) => <OwnWork setup={setup} session={session} setSession={keep} />}</Ready>
+        {!session && (
+          <ol className="how">
+            <li><strong>Add your working</strong>Type it or take a photo. You check the text before anything is marked.</li>
+            <li><strong>See where it went wrong</strong>The tutor checks every line and stops at the first one that doesn&apos;t follow.</li>
+            <li><strong>Fix it yourself</strong>You get a hint first. If it doesn&apos;t help, the tutor explains it another way.</li>
+          </ol>
+        )}
+      </main>
+    </>
   );
 }

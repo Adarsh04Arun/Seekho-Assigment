@@ -2,7 +2,9 @@
 
 A prototype for the Seekho take-home assignment. A student gives a question from any Class 10 maths chapter and their attempt. The tutor checks each line, finds the first one that doesn't follow, suggests a likely cause, and helps without giving the answer. If a hint doesn't work, it changes its approach.
 
-The main demo shows two simulated students who make the same mistake, `2(x + 3) = 14` to `2x + 3 = 14`. They get the same first question and then different help, because their replies and skill estimates differ.
+The site has three pages: the tutor, an example with two students, and docs with the design, research and results.
+
+The example shows two simulated students who make the same mistake, `2(x + 3) = 14` to `2x + 3 = 14`. They get the same first question and then different help, because their replies and skill estimates differ.
 
 ## Run it
 
@@ -71,7 +73,7 @@ Code for the second way is in `general.py`. If the calculation shows a line is f
 
 The language model never picks the strategy, and in one-variable algebra it never decides whether maths is right. Its messages are checked before they are shown. If one contains the answer or the corrected line, or a question that states the idea it should draw out, a built-in message replaces it.
 
-The server stores nothing. The browser holds the session and sends it with each reply, so restarts on free hosting lose no data. Refreshing the page clears it.
+The server stores nothing. The browser holds the session and sends it with each reply, so restarts on free hosting lose no data. It lasts until the tab is closed, so a refresh keeps it.
 
 ### Teaching notes (RAG)
 
