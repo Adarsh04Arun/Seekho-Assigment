@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from app import llm
 from app.main import app
-from app.tutoring.tutor import reveals_answer
+from app.tutoring.guardrails import reveals_answer
 from tests.helpers import begin, problem
 
 client = TestClient(app)

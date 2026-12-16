@@ -96,6 +96,10 @@ class Source(BaseModel):
     place: str = Field(max_length=200)
 
 
+GuardrailRule = Literal["length", "unfinished", "markup", "unsafe", "off_role", "unkind", "answer", "idea",
+                        "false_maths", "false_praise", "unchecked"]
+
+
 class Message(BaseModel):
     role: Literal["tutor", "student"]
     text: str = Field(max_length=2000)
@@ -103,6 +107,8 @@ class Message(BaseModel):
     action: Action | None = None
     area_model: AreaModel | None = None
     sources: list[Source] = Field(default_factory=list, max_length=5)
+    # Why the AI's wording was replaced by the built-in message, if it was.
+    blocked: GuardrailRule | None = None
 
 
 class StateChange(BaseModel):

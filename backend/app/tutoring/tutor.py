@@ -2,13 +2,10 @@
 import json
 import re
 
-import sympy as sp
-
 from .. import knowledge, llm, prompts
 from ..diagnosis.skill_map import MISCONCEPTIONS, SKILLS
-from ..mathematics.parser import X, UnsupportedMath, normalise, parse_line, terms, to_expr
-from ..mathematics.transformations import line_key, same_writing
-from ..schemas import AnswerKey, AreaModel, ErrorDiagnosis, Message, Source, TutoringAction
+from ..schemas import AnswerKey, AreaModel, ErrorDiagnosis, GuardrailRule, Message, Source, TutoringAction
+from . import guardrails
 
 HUMAN_SUPPORT = ("We have looked at {prev} in several ways and it is still not clicking. That is useful to know. "
                  "Show this page to your teacher, so they can see what we tried.")
@@ -28,72 +25,6 @@ def template(action: str, rule: str, working_line: str, chapter: int | None = No
     if chapter:
         text = CHAPTER_HINTS[f"C{chapter}"].get(action, text)
     return text.replace("{prev}", working_line)
-
-
-def reveals_answer(text: str, question: str, known_lines: list[str]) -> bool:
-    """True if the text contains a correct line the student has not written yet."""
-    target = parse_line(question)
-    known = [parse_line(k) for k in [question, *known_lines]]
-    key = line_key(target)
-    for piece in re.split(r"[A-Za-z'’]{2,}|[,:;?!\"“”\n]|\.(?!\d)", normalise(text)):
-        try:
-            line = parse_line(piece.strip())
-        except UnsupportedMath:
-            continue
-        if any(same_writing(line, k) for k in known):
-            continue
-        if line.kind == target.kind and line_key(line) == key:
-            return True
-        if target.kind == "equation" and line.kind == "expression" and line.variable:
-            # The corrected side on its own gives the step away too.
-            if len(target.parts) == 1 and len(terms(line.parts[0])) > 1 and any(
-                    to_expr(side) == to_expr(line.parts[0]) and side != line.parts[0]
-                    for side in target.parts[0]):
-                return True
-    if target.kind == "equation" and key.has(X):
-        for root in sp.roots(sp.Poly(key, X)):
-            if re.search(rf"\b(answer|solution|equals|{target.variable} is|{target.variable} must be)\b"
-                         rf"[^.?!\d-]*{re.escape(str(root))}(?![\d/])", text, re.I):
-                return True
-    return False
-
-
-def reveals_key(text: str, key: AnswerKey, known: str) -> bool:
-    """The same guard for chapters the algebra parser can't read: compare with the answer key."""
-    def squash(value: str) -> str:
-        return re.sub(r"[\s*×·]", "", normalise(value).lower())
-
-    message, seen = squash(text), squash(known)
-    # Any worked side of the corrected line gives the step away, not only the whole line.
-    sides = [squash(side) for side in re.split(r"[=≈]", key.corrected_line)]
-    if any(len(side) > 3 and re.search(r"[-+/^(√]", side) and side in message and side not in seen for side in sides):
-        return True
-    if len(line := squash(key.corrected_line)) > 3 and line in message:
-        return True
-    # The result after the last equals sign, unless the student or question already has it.
-    secrets = [squash(re.split(r"[=≈]", source)[-1]) for source in (key.corrected_line, key.final_answer) if source]
-    for secret in secrets:
-        number = re.match(r"-?[\d./√π]+", secret)
-        value = number[0].rstrip(".") if number else secret
-        if len(value) < 2 and not re.search(rf"(=|\bis|\bget){re.escape(value)}(?!\d)", message):
-            continue  # a lone digit turns up everywhere
-        if re.search(rf"(?<![\d.]){re.escape(value)}(?![\d])", message) and not re.search(
-                rf"(?<![\d.]){re.escape(value)}(?![\d])", seen):
-            return True
-    return False
-
-
-def gives_away_idea(text: str, action: str, rule: str, working_line: str) -> bool:
-    """True if a question or small hint already states the idea it should draw out.
-
-    It reuses the phrases that show a student understands. Ones the built-in
-    message also uses are fine.
-    """
-    if action not in ("socratic_question", "small_hint"):
-        return False
-    built_in = template(action, rule, working_line).lower()
-    return any(re.search(p, text.lower()) and not re.search(p, built_in)
-               for p in MISCONCEPTIONS[rule]["understands"])
 
 
 def area_model(working_line: str) -> AreaModel | None:
@@ -124,6 +55,7 @@ def tutor_message(action: TutoringAction, diagnosis: ErrorDiagnosis, question: s
               and diagnosis.rule == "partial_distribution" else None)
 
     sources: list[Source] = []
+    blocked: GuardrailRule | None = None
 
     if use_llm and llm.configured() and action.action != "human_support" and not unsure:
         if key:
@@ -149,13 +81,14 @@ def tutor_message(action: TutoringAction, diagnosis: ErrorDiagnosis, question: s
             written = str(raw.get("message", "")).strip()
             known = [working_line] + ([student_line] if student_line else [])
             said = " ".join([question, working_line, *(m.text for m in history if m.role == "student")])
-            leaks = reveals_key(written, key, said) if key else reveals_answer(written, question, known)
-            if (0 < len(written) <= 700 and not leaks
-                    and not gives_away_idea(written, action.action, diagnosis.rule, working_line)):
+            blocked = guardrails.check_hint(
+                written, action=action.action, rule=diagnosis.rule, question=question, known_lines=known, said=said,
+                built_in=template(action.action, diagnosis.rule, working_line), key=key)
+            if not blocked:
                 text, source = written, "llm"
                 used = raw.get("used_notes") or []
                 sources = [Source(title=n["title"], place=n["place"]) for n in notes if n["id"] in used]
-        except (llm.LLMUnavailable, UnsupportedMath):
+        except llm.LLMUnavailable:
             pass
     return Message(role="tutor", text=text, source=source, action=action.action, area_model=visual,
-                   sources=sources)
+                   sources=sources, blocked=blocked)

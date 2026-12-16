@@ -9,6 +9,7 @@ from ..diagnosis.skill_map import MISCONCEPTIONS
 from ..mathematics.parser import UnsupportedMath, normalise, parse_line, terms, to_expr
 from ..mathematics.verifier import verify
 from ..schemas import ErrorDiagnosis, MathStep
+from . import guardrails
 
 CONFUSED = re.compile(r"\b(don'?t (know|understand|get)|not sure|no idea|confus\w*|stuck|help)\b", re.I)
 
@@ -82,7 +83,7 @@ def read_reply(reply: str, working_line: str, rule: str, tutor_message: str, use
                 f"Line being worked on: {working_line}\nSuspected error: {info['explanation']}\n"
                 f"Tutor said: {tutor_message}\nStudent reply: <reply>{reply}</reply>"), SCHEMA, timeout=20, wording=True)
             if raw.get("verdict") in ("understands", "confirms_error", "unclear"):
-                return ReplyReading(raw["verdict"], f"Said: {str(raw.get('evidence', ''))[:200]}",
+                return ReplyReading(raw["verdict"], f"Said: {guardrails.quote(str(raw.get('evidence', '')), reply)}",
                                     "language model")
         except llm.LLMUnavailable:
             pass

@@ -13,6 +13,7 @@ from .mathematics.numeric import check_line, solve_pair
 from .mathematics.parser import normalise
 from .scope import BeyondClass10
 from .schemas import AnswerKey, Category, ErrorDiagnosis, ExtractedProblem, Session, StepCheck
+from .tutoring import guardrails
 from .tutoring.replies import ReplyReading
 
 CHAPTERS = "; ".join(f"{i} {SKILLS[f'C{i}']['name']}" for i in range(1, 15))
@@ -61,10 +62,11 @@ def _joined(lines: list[str]) -> list[str]:
 def _diagnosis(key: AnswerKey, category: str, confidence: float, evidence: list[str],
                step: int | None = None) -> ErrorDiagnosis:
     chapter = f"C{key.chapter}"
+    mistake = "" if guardrails.unsafe_text(key.mistake) else key.mistake
     return ErrorDiagnosis(
-        first_suspected_step=step, rule="general", title=key.mistake[:200] or "A step to look at again",
+        first_suspected_step=step, rule="general", title=mistake[:200] or "A step to look at again",
         error_category=category, affected_skills=["S1", chapter] if category == "arithmetic" else [chapter],
-        explanation=key.mistake or "A line does not seem to follow.", evidence=evidence, confidence=confidence,
+        explanation=mistake or "A line does not seem to follow.", evidence=evidence, confidence=confidence,
         requires_clarification=confidence < CLARIFY_BELOW)
 
 
@@ -175,6 +177,8 @@ def explain(session: Session) -> list[str]:
           [f"Correct final answer: {key.final_answer}"])]), EXPLAIN_SCHEMA, effort="medium", timeout=60, fallback=False)
     steps = [(str(s["line"]).strip(), str(s["why"]).strip()) for s in raw["steps"][:10]]
     known = key.values if key.values_solved_by_code else None
+    if any(guardrails.unsafe_text(text) for step in steps for text in step):
+        raise llm.LLMUnavailable("The working broke a guardrail.")
     if not steps or not raw["sure"] or any(check_line(line, known)[0] is False for line in _joined([s[0] for s in steps])):
         raise llm.LLMUnavailable("The working could not be confirmed.")
     return [f"{line}  ({why.rstrip('.')})" if why else line for line, why in steps]
@@ -221,7 +225,7 @@ def read_reply(session: Session, reply: str, tutor_message: str) -> ReplyReading
     verdict = raw["verdict"]
     if raw.get("weaker_model") and session.phase == "tutoring" and verdict in ("confirms_error", "new_error"):
         verdict = "unclear"  # not enough to tell a student they are wrong
-    evidence = f"Said: {str(raw['evidence'])[:200]}"
+    evidence = f"Said: {guardrails.quote(str(raw['evidence']), reply)}"
     if verdict in ("finished", "corrected"):
         return ReplyReading("correct", evidence, "language model", finished=verdict == "finished")
     if verdict in ("confirms_error", "new_error") and (verdict == "new_error" or session.phase == "transfer"):

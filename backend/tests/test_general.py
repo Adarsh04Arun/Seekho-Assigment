@@ -8,7 +8,8 @@ from app.mathematics.numeric import NotNumeric, check_line, evaluate, solve_pair
 from app.schemas import AnswerKey, ExtractedProblem, MathStep
 from app.scope import BeyondClass10, check_scope
 from app.session import respond, start
-from app.tutoring.tutor import CHAPTER_HINTS, reveals_key, template
+from app.tutoring.guardrails import reveals_key
+from app.tutoring.tutor import CHAPTER_HINTS, template
 
 LOAD = lambda name: json.loads((knowledge.DATA / name).read_text(encoding="utf-8"))
 
