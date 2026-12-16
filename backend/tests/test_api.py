@@ -148,7 +148,7 @@ def test_switches_model_at_the_limit(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "test")
     monkeypatch.setattr(httpx, "post", post)
     llm._calls.clear()
-    assert llm.generate_json("s", "t", {"type": "object", "properties": {}}) == {}
+    assert llm.generate_json("s", "t", {"type": "object", "properties": {}}) == {"weaker_model": True}
     assert used == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
 
 

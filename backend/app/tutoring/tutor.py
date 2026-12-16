@@ -126,12 +126,16 @@ def tutor_message(action: TutoringAction, diagnosis: ErrorDiagnosis, question: s
     text, source = template(action.action, diagnosis.rule, working_line), "template"
     if key and action.action == "small_hint" and diagnosis.error_category == "incomplete_reasoning":
         text = f"Your working is right so far, up to {working_line}. What is left to find?"
+    unsure = bool(key and diagnosis.requires_clarification)
+    if unsure:
+        text = ("Show me your first line of working." if working_line == question else
+                f"I'm not sure about this line: {working_line}. It may be right. How did you get it?")
     visual = (area_model(working_line) if action.action == "visual_explanation"
               and diagnosis.rule == "partial_distribution" else None)
 
     sources: list[Source] = []
 
-    if use_llm and llm.configured() and action.action != "human_support":
+    if use_llm and llm.configured() and action.action != "human_support" and not unsure:
         if key:
             notes = knowledge.search_text(f"{question} {key.mistake} {key.idea}", key.chapter, textbook=1)
         else:

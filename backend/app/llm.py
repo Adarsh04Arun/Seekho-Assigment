@@ -97,6 +97,8 @@ def generate_json(system: str, text: str, schema: dict, images: list[tuple[str, 
         data = json.loads(response.json()["choices"][0]["message"]["content"])
         if not isinstance(data, dict):
             raise ValueError("expected a JSON object")
+        if request["model"] != use and use == model():
+            data["weaker_model"] = True  # callers trust this answer less
         return data
     except httpx.HTTPStatusError as error:
         status = error.response.status_code

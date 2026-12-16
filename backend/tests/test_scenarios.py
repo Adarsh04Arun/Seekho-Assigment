@@ -52,9 +52,18 @@ def test_confusion_changes_approach_but_not_the_estimate():
     assert session.state.mastery == before
 
 
-def test_runs_out_of_strategies_and_hands_over():
+def test_shows_the_working_when_hints_run_out():
     session = play(begin("2(x+3)=14", "2x+3=14"), *["no idea"] * 4)
-    assert session.phase == "handed_over"
+    shown = next(m.text for m in session.messages if m.action == "worked_solution")
+    assert "2x = 8" in shown and "x = 4" in shown
+    assert session.phase == "transfer" and not session.original_corrected
+
+
+def test_working_is_shown_on_request_only_after_two_hints():
+    session = play(begin("2(x+3)=14", "2x+3=14"), "pls tell the answer with the working")
+    assert session.phase == "tutoring" and "x = 4" not in session.messages[-1].text
+    play(session, "can u pls tell the answer with the working")
+    assert session.phase == "transfer" and "x = 4" in session.messages[-2].text
 
 
 def test_answer_without_working_is_not_trusted():

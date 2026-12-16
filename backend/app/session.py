@@ -7,11 +7,13 @@ from .diagnosis.misconception import diagnose
 from .diagnosis.skill_map import DEFAULT_PRIOR, ITEMS, PRACTICE, SCENARIOS, transfer_item
 from .mathematics.parser import UnsupportedMath
 from .mathematics.verifier import verify
+from .scope import check_scope
 from .schemas import (AnswerKey, ExtractedProblem, InterventionRecord, MathStep, Message, Session, StateChange,
                       StepCheck, TutoringAction)
 from .tutoring.policy import choose_intervention
 from .tutoring.replies import ReplyReading, read_reply
 from .tutoring.tutor import tutor_message
+from .tutoring.worked import algebra as algebra_working
 
 
 def _observe(session: Session, skills, correct, weight, note, hinted=False) -> None:
@@ -24,6 +26,8 @@ def _observe(session: Session, skills, correct, weight, note, hinted=False) -> N
 def _teach(session: Session, use_llm: bool, student_line: str | None = None) -> None:
     """Pick the next intervention and say it."""
     action = choose_intervention(session.state, session.diagnosis)
+    if action.action == "human_support" and not session.scenario_id:
+        return _show_working(session, "The hints did not help, so show the working.")
     session.action = action
     session.state.current_concept = action.target_skill
     session.state.intervention_history.append(InterventionRecord(
@@ -35,6 +39,41 @@ def _teach(session: Session, use_llm: bool, student_line: str | None = None) -> 
     session.messages.append(tutor_message(action, session.diagnosis, session.current_question,
                                           session.working_line, student_line, session.messages, use_llm,
                                           session.key))
+
+
+ASKS_FOR_ANSWER = re.compile(
+    r"\b(tell|show|give|explain|need|want|see)\b.{0,40}\b(answer|solution|working|steps?)\b|\bsolve (it|this) for me\b", re.I)
+
+
+def _hints_tried(session: Session) -> int:
+    """On the student's own question every hint counts. On a practice question, only those since it was set."""
+    return sum((not session.used_items or not r.resolved) and r.action not in ("independent_practice", "worked_solution", "human_support")
+               for r in session.state.intervention_history)
+
+
+def _show_working(session: Session, reason: str) -> None:
+    """Explain the whole question, then check understanding on a similar one."""
+    target = session.state.current_concept or "S5"
+    try:
+        lines = general.explain(session) if session.mode == "general" else algebra_working(session.current_question)
+    except (llm.LLMUnavailable, KeyError, TypeError):
+        session.action = TutoringAction(action="human_support", target_skill=target,
+                                        reason=f"{reason} The working could not be prepared reliably.")
+        session.state.intervention_history.append(InterventionRecord(
+            action="human_support", target_skill=target, reason=session.action.reason))
+        session.messages.append(Message(role="tutor", source="template", action="human_support", text=(
+            "I can't show you working I'm sure of right now. Ask me for the answer again in a little while, or show "
+            "this page to your teacher.")))
+        return
+    for record in session.state.intervention_history:
+        record.resolved = True
+    session.state.intervention_history.append(InterventionRecord(
+        action="worked_solution", target_skill=target, reason=reason, resolved=True))
+    session.messages.append(Message(
+        role="tutor", source="llm" if session.mode == "general" else "template", action="worked_solution",
+        text="\n".join(["Let's go through it together.", *lines])[:2000]))
+    _offer_transfer(session, "Compare that with your own working.",
+                    f"{reason} Seeing it is not the same as learning it, so a similar question comes next.")
 
 
 def _practise(session: Session, text: str, reason: str) -> None:
@@ -80,6 +119,7 @@ def _offer_chapter_question(session: Session, opening: str, reason: str) -> None
 def start(problem: ExtractedProblem, prior: dict[str, float] | None = None,
           scenario_id: str | None = None) -> Session:
     """Use the exact algebra checker when it can read the work, and the general one otherwise."""
+    check_scope(problem.question_text or problem.question_expression)
     problem = problem.model_copy(deep=True)
     source = problem.question_expression or problem.question_text
     expression = re.sub(r"^\s*(solve|simplify|expand)\b( for [a-z])?[\s:]*", "", source, flags=re.I).strip(" .")
@@ -161,8 +201,17 @@ def _keep_going(session: Session) -> None:
 
 
 def _carry_on(session: Session, reading: ReplyReading, reply: str, at: int, use_llm: bool) -> None:
+    lead, note = "Yes, that line is correct now.", "You worked this out with help"
     """Put the fixed line into the student's working, then check the lines after it."""
     old = session.checks
+    unsure = old[at].status == "unread"
+    if unsure and reading.kind != "correct":
+        reply = ""  # keep the line as it was written
+    confirmed = not unsure or reading.kind in ("correct", "understands")
+    if unsure:
+        lead, note = (("Thanks, that makes sense.", "You explained this line") if confirmed else
+                      (f"I can't confirm {old[at].expression} myself, so I won't count it as a mistake. Check it with "
+                       "your teacher.", "Not confirmed. Ask your teacher about this line"))
     fixed = _fixed_lines(session, reading, reply,
                          old[at].expression if old[at].status == "unread" else " ".join(reply.split()))[:20 - at]
     # A reply that reaches the answer replaces everything after the mistake.
@@ -170,7 +219,8 @@ def _carry_on(session: Session, reading: ReplyReading, reply: str, at: int, use_
     lines = [c.expression for c in old[:at]] + fixed + [c.expression for c in later]
     session.problem.student_steps = [MathStep(step_number=i, expression=t) for i, t in enumerate(lines, 1)]
     accepted = at + len(fixed)
-    settled = old[:at] + [StepCheck(step_number=at + i, expression=t, status="valid", note="You worked this out with help")
+    settled = old[:at] + [StepCheck(step_number=at + i, expression=t, note=note,
+                                   status="valid" if confirmed else "not_assessed")
                           for i, t in enumerate(fixed, 1)]
     for record in session.state.intervention_history:
         record.resolved = True
@@ -180,6 +230,12 @@ def _carry_on(session: Session, reading: ReplyReading, reply: str, at: int, use_
         session.original_corrected = True
         return _offer_transfer(session, "Yes, that gets you to the right answer.",
                                "The question was finished with help, so check it on a new question without help.")
+
+    if not confirmed and session.key.weaker_model:
+        # Asking about every line in turn would not help, because the same model would judge them.
+        session.checks = settled + [c.model_copy(update={"status": "not_assessed", "note": "Not checked"}) for c in later]
+        rest = " I haven't checked the lines after it, so try this question again later for a full check." if later else ""
+        return _offer_transfer(session, f"{lead}{rest}", "This line could not be confirmed, so move on without counting it.")
 
     if session.mode == "general":
         session.key, checks, session.diagnosis = general.check(session.problem, accepted)
@@ -198,10 +254,12 @@ def _carry_on(session: Session, reading: ReplyReading, reply: str, at: int, use_
             now.status, now.note = "follows", before.note
 
     if session.diagnosis.rule == "none":
-        session.original_corrected = True
-        rest = " The rest of your working is right too." if later else ""
-        return _offer_transfer(session, f"Yes, that line is correct now.{rest}",
-                               "The whole solution is correct now, so check it on a new question without help.")
+        sure = all(c.status == "valid" for c in session.checks)
+        session.original_corrected = sure
+        rest = " The rest of your working is right too." if later and sure else (
+            "" if sure else " I found nothing wrong in the other lines.")
+        return _offer_transfer(session, f"{lead}{rest}",
+                               "No mistake is left to work on, so check it on a new question without help.")
 
     if session.diagnosis.rule == "incomplete" or session.diagnosis.error_category == "incomplete_reasoning" and (
             session.diagnosis.first_suspected_step is None):
@@ -210,13 +268,13 @@ def _carry_on(session: Session, reading: ReplyReading, reply: str, at: int, use_
     before = old[at + wrong - accepted] if wrong and wrong > accepted else None
     if before and before.status == "follows":
         # Sound work built on the old mistake. It needs updating, but it isn't a new error.
-        return _practise(session, f"Yes, that line is correct now. You worked out {before.expression} from the old "
+        return _practise(session, f"{lead} You worked out {before.expression} from the old "
                          "line, so it needs to change too. What should it say now?",
                          "This line carried the earlier mistake forward, so it isn't counted as a new one.")
     _record_mistake(session)
     _teach(session, use_llm, student_line)
     message = session.messages[-1]
-    message.text = f"Yes, that line is correct now. {message.text}"[:2000]
+    message.text = f"{lead} {message.text}"[:2000]
 
 
 def _start_algebra(problem: ExtractedProblem, prior: dict[str, float] | None = None,
@@ -264,6 +322,11 @@ def respond(session: Session, reply: str) -> Session:
     simulated = session.scenario_id is not None  # demos never call the LLM, so they are repeatable
     last_tutor = next((m.text for m in reversed(session.messages) if m.role == "tutor"), "")
     session.messages.append(Message(role="student", text=reply, source="simulated" if simulated else "student"))
+    if (not simulated and session.phase == "tutoring" and ASKS_FOR_ANSWER.search(reply) and "=" not in reply
+            and _hints_tried(session) >= 2):
+        session.state.intervention_history[-1].outcome = "Asked for the working"
+        _show_working(session, "The student asked for the working after trying several hints.")
+        return session
     if session.mode == "general":
         reading = general.read_reply(session, reply, last_tutor)
     else:
@@ -323,10 +386,12 @@ def _wrong_line(session: Session, reading: ReplyReading, use_llm: bool) -> None:
 
 def _after_hint(session: Session, reading: ReplyReading, reply: str, use_llm: bool) -> None:
     rule, skills = session.diagnosis.rule, session.diagnosis.affected_skills
+    at = _pending(session)
+    if at is not None and session.checks[at].status == "unread" and reading.kind != "error":
+        return _carry_on(session, reading, reply, at, use_llm)
     if reading.kind == "correct":
         _observe(session, skills, True, 1.0, f"After a hint: {reading.evidence}", hinted=True)
         session.state.repeated_error_count = 0
-        at = _pending(session)
         if at is not None:
             return _carry_on(session, reading, reply, at, use_llm)
         unfinished = rule == "incomplete" or session.mode == "general" and not session.used_items

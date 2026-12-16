@@ -66,7 +66,7 @@ def extract(question: bytes, attempt: bytes) -> ExtractedProblem:
     def tidy(text: str) -> str:
         # The model sometimes escapes characters twice, as in "1/\\u221a2".
         text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), str(text))
-        return re.sub(r"^\s*(=>|⇒|→|∴)\s*", "", text.replace("\\n", "\n")).strip()
+        return re.sub(r"^\s*(=>|⇒|→|∴)\s*", "", text.replace("\\n", "\n").replace("^°", "°")).strip()
 
     try:
         ambiguities = [str(a)[:200] for a in raw["ambiguities"]][:20]
@@ -88,6 +88,11 @@ def extract(question: bytes, attempt: bytes) -> ExtractedProblem:
         # Several equations are a question in themselves, so keep them with the instruction.
         if problem.question_expression not in problem.question_text:
             problem.question_text = f"{problem.question_text}\n{problem.question_expression}".strip()[:1500]
+        problem.question_expression = ""
+    # "If sin A + cos A = 1, find ..." must keep its instruction. "Solve" and "Simplify" add nothing.
+    rest = problem.question_text.replace(problem.question_expression, " ")
+    rest = re.sub(r"\b(solve|simplify|expand|find|the|equation|value|of|for|and|q(uestion)?|[a-z])\b", " ", rest, flags=re.I)
+    if problem.question_expression and problem.question_expression in problem.question_text and re.search(r"[A-Za-z]{2,}", rest):
         problem.question_expression = ""
     try:
         parse_line(problem.question_expression)

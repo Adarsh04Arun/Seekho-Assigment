@@ -17,7 +17,8 @@ TRIG = {
     "cosec": lambda a: 1 / _safe(math.sin(a)), "sec": lambda a: 1 / _safe(math.cos(a)),
     "cot": lambda a: math.cos(a) / _safe(math.sin(a)),
 }
-TOKEN = re.compile(r"\s*(?:(\d{1,12}(?:\.\d{1,9})?)|(cosec|sqrt|sin|cos|tan|sec|cot|pi)|([a-zA-Z](?:_?\d+)?)|([-+*/^()°]))")
+TOKEN = re.compile(r"\s*(?:(\d{1,12}(?:\.\d{1,9})?)|(cosec|sqrt|@sin|@cos|@tan|sin|cos|tan|sec|cot|pi)|([a-zA-Z](?:_?\d+)?)|([-+*/^()°]))")
+INVERSE = {"@sin": math.asin, "@cos": math.acos, "@tan": math.atan}
 PI_VALUES = (math.pi, 22 / 7, 3.14)
 
 
@@ -33,6 +34,9 @@ def _safe(value: float) -> float:
 
 def clean(text: str) -> str:
     text = normalise(text).replace("√", " sqrt ").replace("π", " pi ").replace("₹", "").replace("θ", "t")
+    text = text.replace("⁻¹", "^-1").replace("^°", "°")
+    # sin^-1 is the inverse function, not 1/sin
+    text = re.sub(r"(sin|cos|tan)\s*\^\s*(?:\(\s*-\s*1\s*\)|-\s*1(?!\d))|arc(sin|cos|tan)", lambda m: f" @{m[1] or m[2]} ", text)
     text = re.sub(r"(?<=\d),(?=\d{2,3}\b)", "", text)  # 1,540 and 1,00,000
     text = UNITS.sub(" ", text)
     return re.sub(r"(?<=\d)\s+m(\^[23])?\s*$", "", text)  # "51.96 m"; "10m" stays algebra
@@ -138,6 +142,11 @@ class _Evaluator:
             if value < 0:
                 raise NotNumeric
             return math.sqrt(value)
+        if text in INVERSE:
+            value = self.power()
+            if text != "@tan" and abs(value) > 1:
+                raise NotNumeric
+            return math.degrees(INVERSE[text](value))
         if text in TRIG:
             exponent = 1.0
             if self.peek() == ("op", "^"):

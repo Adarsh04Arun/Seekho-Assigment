@@ -6,6 +6,7 @@ from .extraction.image_parser import extract, image_type
 from .general import NotSupported
 from .mathematics.parser import UnsupportedMath
 from .schemas import DiagnoseRequest, ExtractedProblem, RespondRequest, Session
+from .scope import BeyondClass10
 from .session import respond, start, start_scenario
 
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
@@ -52,6 +53,9 @@ def diagnose(request: DiagnoseRequest):
         raise HTTPException(409, "Confirm the question and working before they are checked.")
     try:
         return start(request.problem)
+    except BeyondClass10 as error:
+        raise HTTPException(422, f"This question is beyond Class 10: {error}. This tutor covers only the "
+                            "Class 10 book.") from error
     except UnsupportedMath as error:
         raise HTTPException(422, f"The question can't be checked: {error}. Without an AI key, this server checks only "
                             "equations and expressions with a single variable.") from error

@@ -40,6 +40,9 @@ An ordinary AI maths solver gives the right answer. That doesn't tell a student 
 - The first line that doesn't follow is the most useful place to start.
 - One wrong line is evidence of a misconception, not proof.
 - After a line is fixed, the tutor checks the lines below it before moving on. Lines that only carried the old mistake forward need updating, but are not counted as new mistakes. The two scripted demos skip this step.
+- When the hints run out, or the student asks after two of them, the tutor shows the full working and then sets a similar question. SymPy writes it for one-variable algebra. For other chapters only the main model may, and the numbers are recalculated first. If that fails, the tutor says so.
+- The smaller model is used when the main one is at its limit. It can't call a line wrong unless the calculator agrees. The tutor says it isn't sure and asks the student to explain.
+- Questions beyond Class 10, such as `sin x + cos x = 3/4`, are refused with a reason. `scope.py` catches clear cases without AI, and the main model can refuse others.
 - Correcting a question with help is not the same as learning it, so a new question without hints comes next.
 
 ## How it works

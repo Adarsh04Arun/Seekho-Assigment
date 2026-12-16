@@ -32,7 +32,7 @@ def test_uncertain_cause_asks_before_explaining():
 
 
 def test_library_covers_every_action():
-    actions = set(Action.__args__) - {"independent_practice", "human_support"}
+    actions = set(Action.__args__) - {"independent_practice", "human_support", "worked_solution"}
     for rule, info in MISCONCEPTIONS.items():
         assert actions <= info.keys(), rule
 

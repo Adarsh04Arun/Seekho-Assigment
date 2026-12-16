@@ -103,6 +103,7 @@ summary { cursor: pointer; color: var(--ballpoint); font-weight: 500; }
 .fields { display: grid; gap: 18px; justify-items: start; width: 100%; }
 .with-photos .fields { position: sticky; top: 16px; }
 .photo { display: grid; gap: 8px; width: 100%; }
+.talk p { white-space: pre-line; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .tools .secondary { padding: 6px 14px; }
 .frame { position: relative; justify-self: start; overflow: hidden; line-height: 0; border: 2px solid #8fa1c2; }
