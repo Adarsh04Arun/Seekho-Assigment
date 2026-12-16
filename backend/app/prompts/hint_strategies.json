@@ -1,0 +1,7 @@
+{
+  "socratic_question": "Ask one short question that lets the student discover the idea. Do not state the rule, explain anything or hint at the answer.",
+  "small_hint": "Point to where to look again. Do not state the rule or say what is wrong.",
+  "visual_explanation": "Describe a picture, figure, graph or table that suits this topic and that the student can draw. Leave the results blank for them to fill in.",
+  "analogous_example": "Use an everyday situation with different numbers. Let the student make the link.",
+  "prerequisite_review": "Give a short exercise with plain numbers on the simpler skill underneath."
+}

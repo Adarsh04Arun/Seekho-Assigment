@@ -18,15 +18,6 @@ from .mathematics.parser import X, UnsupportedMath, parse_line, to_expr
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 NOTES_PLACE = "Tutor notes"
-# A textbook explains correct methods and never describes mistakes, so searching it
-# with the mistake's wording finds the wrong pages. This says what to look up instead.
-# Class 10 assumes brackets and signs are known, so only quadratics have useful pages.
-QUADRATIC_TOPICS = {
-    "lost_solution": "quadratic equation at most two roots zeroes",
-    "incomplete": "roots quadratic equation factorisation splitting middle factors zero",
-    "unknown": "roots quadratic equation factorisation splitting middle factors zero",
-}
-MIN_TOPIC_SHARE = 0.6  # of the topic's terms must appear in the passage
 STOP = set("""a an and are as at be been both but by can do does each for from get give has have how if in into is it
 its let make more must not of on one only or other same so some such than that the their them then there these they this
 to two up use used was we what when which will with would you your appears number term terms line""".split())
@@ -84,26 +75,27 @@ def search_text(text: str, chapter: int | None = None, limit: int = 2, textbook:
     return found
 
 
-def _is_quadratic(line: str) -> bool:
+def _chapter(line: str) -> int | None:
+    """The Class 10 chapter for an equation in one variable. Linear ones and expanding brackets come in earlier classes."""
     try:
         parsed = parse_line(line)
     except UnsupportedMath:
-        return False
+        return None
     if parsed.kind != "equation" or len(parsed.parts) != 1:
-        return False
+        return None
     left, right = parsed.parts[0]
-    difference = (to_expr(left) - to_expr(right)).expand()
-    return difference.has(X) and difference.as_poly(X).degree() == 2
+    gap = (to_expr(left) - to_expr(right)).expand()
+    degree = gap.as_poly(X).degree() if gap.has(X) else 0
+    return 4 if degree == 2 else 2 if degree > 2 else None
 
 
 def search(rule: str, skill: str, line: str, notes: int = 2) -> list[dict]:
-    """Up to `notes` teaching notes, plus one textbook passage when the topic fits."""
-    everything = passages()
+    """Up to `notes` teaching notes on the mistake, plus one textbook passage if the book covers the topic."""
     info = MISCONCEPTIONS[rule]
     query = set(tokens(f"{info['title']} {info['explanation']} {SKILLS[skill]['name']}"))
-    found = _rank(query, [p for p in everything if rule in p.get("rules", ())], notes)
-    if rule in QUADRATIC_TOPICS and _is_quadratic(line):
-        topic = set(tokens(QUADRATIC_TOPICS[rule]))
-        found += _rank(topic, [p for p in everything if p["place"] != NOTES_PLACE
-                              and len(topic & p["terms"].keys()) >= MIN_TOPIC_SHARE * len(topic)], 1)
+    found = _rank(query, [p for p in passages() if rule in p.get("rules", ())], notes)
+    if chapter := _chapter(line):
+        # A book explains methods and never mistakes. The notes just found describe the right method, so search with them.
+        method = " ".join(f"{n['title']} {n['text']}" for n in found)
+        found += search_text(f"{SKILLS[f'C{chapter}']['name']} {method}", chapter, limit=0, textbook=1)
     return found

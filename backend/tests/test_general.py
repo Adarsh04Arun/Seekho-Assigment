@@ -8,7 +8,7 @@ from app.mathematics.numeric import NotNumeric, check_line, evaluate, solve_pair
 from app.schemas import AnswerKey, ExtractedProblem, MathStep
 from app.scope import BeyondClass10, check_scope
 from app.session import respond, start
-from app.tutoring.tutor import reveals_key
+from app.tutoring.tutor import CHAPTER_HINTS, reveals_key, template
 
 LOAD = lambda name: json.loads((knowledge.DATA / name).read_text(encoding="utf-8"))
 
@@ -43,6 +43,25 @@ def test_every_chapter_has_checked_practice_and_notes():
         assert sum(n["chapter"] == chapter for n in LOAD("chapter_notes.json")) >= 2
     lines = [i["check"] for i in PRACTICE] + [c for n in LOAD("chapter_notes.json") for c in n["checks"]]
     assert [line for line in lines if check_line(line)[0] is not True] == []
+
+
+def test_every_chapter_has_its_own_built_in_hints():
+    assert list(CHAPTER_HINTS) == [f"C{i}" for i in range(1, 15)]
+    for action in ("visual_explanation", "analogous_example", "prerequisite_review"):
+        hints = [template(action, "general", "LINE", chapter) for chapter in range(1, 15)]
+        assert len(set(hints)) == 14 and all(h.endswith("?") or "?" in h for h in hints)
+        assert not any("{" in h for h in hints)
+
+
+def test_built_in_hint_fits_the_chapter(monkeypatch):
+    session = begin(monkeypatch, "Find the height of the tower.", ["tan 30° = 30/h"], wrong=1, chapter=9, reply="unclear")
+    assert "height" in respond(session, "dont know").messages[-1].text
+
+
+def test_slip_in_a_sum_does_not_get_a_chapter_hint(monkeypatch):
+    session = begin(monkeypatch, "Find the volume.", ["22/7 × 7 × 7 × 10 = 1440"], wrong=1, chapter=12, reply="unclear",
+                    error_category="arithmetic")
+    assert "Sketch the solid" not in respond(session, "dont know").messages[-1].text
 
 
 ANSWER = {"supported": True, "chapter": 3, "final_answer": "x = 3, y = -2", "error_category": "conceptual",

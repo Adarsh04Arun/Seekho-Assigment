@@ -8,17 +8,14 @@ import sys
 import time
 from pathlib import Path
 
-from app import llm
+from app import llm, prompts
 from app.schemas import Category, ExtractedProblem, MathStep
 from app.session import start
 
 ROOT = Path(__file__).parent
 CASES = json.loads((ROOT / "data" / "test_cases.json").read_text(encoding="utf-8"))
 
-STATIC_PROMPT = """Check a student's algebra. Give the number of the first incorrect line (0 if none) and one
-category: arithmetic (calculation slip), sign, procedural (wrong operation), conceptual (wrong idea),
-incomplete_reasoning (unfinished, or a solution is missing), unknown (the cause can't be determined),
-none (correct and finished)."""
+STATIC_PROMPT = prompts.load("baseline_check")
 STATIC_SCHEMA = {"type": "object", "properties": {
     "first_invalid_line": {"type": "integer"},
     "category": {"type": "string", "enum": list(Category.__args__)}},

@@ -1,0 +1,72 @@
+{
+  "C1": {
+    "visual_explanation": "Draw a factor tree for each number, or split the working into 'what I assume' and 'what follows'. Where does {prev} fit?",
+    "analogous_example": "Try the same step with 8 and 20. List what the two numbers share and what only one of them has. How would you use each list?",
+    "prerequisite_review": "Write 60 as a product of primes. How do you know you can stop splitting?"
+  },
+  "C2": {
+    "visual_explanation": "Sketch a rough graph and mark where it meets the x-axis. What do those points tell you about {prev}?",
+    "analogous_example": "Take (x - 1)(x - 4) and multiply it out. Compare its zeroes with the numbers in front of each term. What pattern do you see, including the signs?",
+    "prerequisite_review": "Put x = 2 into x^2 - 5x + 6. What does the result tell you about 2?"
+  },
+  "C3": {
+    "visual_explanation": "Sketch each equation as a straight line. What would the solution look like on your picture, and does {prev} fit with it?",
+    "analogous_example": "Two pens and a book cost 50 rupees. One pen and a book cost 40 rupees. How could you find the price of one pen, and what did you do to the two facts?",
+    "prerequisite_review": "If y = 3 - x, what do you get when you put that into 2y? Write every step."
+  },
+  "C4": {
+    "visual_explanation": "Write the equation in the form ax^2 + bx + c = 0 and box a, b and c with their signs. Which box does {prev} use?",
+    "analogous_example": "Try the same method on x^2 - 3x + 2 = 0, where you can test your answers by putting them back in. Which step matches {prev}?",
+    "prerequisite_review": "If two numbers multiply to give 0, what must be true about them?"
+  },
+  "C5": {
+    "visual_explanation": "Draw the terms as dots in a row, with an arrow for each jump. How many jumps reach the term you need, and does {prev} use that many?",
+    "analogous_example": "In a row of lamp posts 10 m apart, how far is the 4th post from the 1st? How did you count the gaps?",
+    "prerequisite_review": "Write the first five terms when the first is 4 and the difference is 3. How did you get each one from the one before?"
+  },
+  "C6": {
+    "visual_explanation": "Draw the two triangles separately, facing the same way. Mark the equal angles, then label the matching sides. Which sides does {prev} compare?",
+    "analogous_example": "A photo 4 cm by 6 cm is enlarged so the short side is 8 cm. How do you find the long side, and which lengths did you pair up?",
+    "prerequisite_review": "Which is equal to 2/3: 4/5 or 6/9? How can you tell?"
+  },
+  "C7": {
+    "visual_explanation": "Plot the points on a rough grid and mark the steps across and up between them. Do the steps in {prev} match your picture, including the signs?",
+    "analogous_example": "On a number line, how far apart are -2 and 5, and what is halfway between them? Which of those ideas does your question need?",
+    "prerequisite_review": "Work out 4 - (-3) and (-3) - 4. What is the same about the two results, and what is different?"
+  },
+  "C8": {
+    "visual_explanation": "Draw a right-angled triangle and mark the angle you are using. Label the opposite side, the adjacent side and the hypotenuse. How does {prev} fit your picture?",
+    "analogous_example": "Take a triangle with sides 3, 4 and 5. Write sin, cos and tan of one of its smaller angles. Which fact about them does your question use?",
+    "prerequisite_review": "Write sin, cos and tan as fractions, using the words opposite, adjacent and hypotenuse. Which one does your line need?"
+  },
+  "C9": {
+    "visual_explanation": "Draw the situation as a right-angled triangle. Mark the height, the distance along the ground and the angle. Which sides does {prev} use?",
+    "analogous_example": "A 2 m pole casts a 2 m shadow. Sketch it. Which two sides do you know, and which ratio links them to the sun's angle?",
+    "prerequisite_review": "In a right-angled triangle, which side is opposite the angle you are using, and which is next to it?"
+  },
+  "C10": {
+    "visual_explanation": "Draw the circle and join its centre to the point where the tangent touches. Mark any right angle and equal lengths. Does {prev} agree with your picture?",
+    "analogous_example": "Rest a ruler against a round plate. What angle does the ruler make with the line to the centre of the plate? Where is that in your question?",
+    "prerequisite_review": "In a right-angled triangle with sides 5, 12 and 13, which side is the hypotenuse? How do you know?"
+  },
+  "C11": {
+    "visual_explanation": "Draw the circle and shade the part the question asks about. What fraction of the whole circle is it, and where is that in {prev}?",
+    "analogous_example": "A pizza is cut into 8 equal slices. How would you find the area of one slice, and how would you find the length of its crust?",
+    "prerequisite_review": "What does the formula for the area of a circle measure, and what does the one for the circumference measure?"
+  },
+  "C12": {
+    "visual_explanation": "Sketch the solid and take it apart. Mark the faces you can touch from outside, or the space inside. Which parts does {prev} count?",
+    "analogous_example": "Place one cube on top of another the same size. How many square faces can you still touch? Which ones disappeared?",
+    "prerequisite_review": "What is the difference between surface area and volume? Which units go with each?"
+  },
+  "C13": {
+    "visual_explanation": "Set the data out as a table, with a column for each thing you multiply or add. Which column or total does {prev} come from?",
+    "analogous_example": "Three students scored 10 and one scored 2. How would you find the mean score of all four? What did you divide by?",
+    "prerequisite_review": "Write the classes in order with a running total of their frequencies. What does the last total tell you?"
+  },
+  "C14": {
+    "visual_explanation": "List every possible outcome, then circle the ones you want. Do the numbers in {prev} match your list?",
+    "analogous_example": "Roll one dice. List all the outcomes, then circle the even ones. How would you write that chance as a fraction?",
+    "prerequisite_review": "What must all the probabilities in one experiment add up to? What does a probability of 0 mean?"
+  }
+}

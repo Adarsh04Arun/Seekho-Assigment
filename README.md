@@ -75,6 +75,8 @@ The server stores nothing. The browser holds the session and sends it with each 
 
 ### Teaching notes (RAG)
 
+Every instruction sent to the AI is in its own file in [`backend/app/prompts`](backend/app/prompts). The fallback hints that need no AI are in `backend/data`: `misconceptions.json` for algebra mistakes and `chapter_hints.json` for each of the 14 chapters.
+
 `backend/data/notes.json` and `chapter_notes.json` hold 51 short original notes on common mistakes and how to teach them, covering all 14 chapters. When the model words a hint, it gets the one or two notes that best fit, and the page shows which ones it says it used. The worked maths in the notes is checked by the tests. The notes have not been reviewed by a teacher.
 
 You can also add a private textbook index from NCERT Class 10 PDFs you have downloaded:

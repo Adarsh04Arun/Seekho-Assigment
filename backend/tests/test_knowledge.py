@@ -9,10 +9,10 @@ from app.mathematics.transformations import equivalent
 
 NOTES = json.loads((knowledge.DATA / "notes.json").read_text(encoding="utf-8"))
 BOOK = [
-    {"id": "b1", "title": "Roots", "place": "Book, page 1",
+    {"id": "b1", "title": "Roots", "place": "Book, page 1", "chapter": 4,
      "text": "A quadratic equation has at most two roots. Each solution of the equation keeps both sides equal, "
              "so find one solution and then look for another."},
-    {"id": "b2", "title": "Parabola", "place": "Book, page 2", "text": "The graph of a quadratic is a parabola."},
+    {"id": "b2", "title": "Parabola", "place": "Book, page 2", "chapter": 4, "text": "The graph of a quadratic is a parabola."},
 ]
 
 
