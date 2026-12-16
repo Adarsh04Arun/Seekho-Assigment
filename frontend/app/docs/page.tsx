@@ -75,7 +75,7 @@ export default function Docs() {
         <h1 className="title">How Maths Tutor was built</h1>
 
         <Section id="overview">
-          <p>Maths Tutor is a working prototype for Class 10 students, built as a take-home assignment for Seekho.</p>
+          <p>Maths Tutor is a working prototype for Class 10 students.</p>
           <p>An ordinary AI solver gives the right answer. That doesn&apos;t show a student which idea they are missing, and a fluent explanation can still be wrong. This tutor starts from the student&apos;s own working instead.</p>
           <p>It rests on three assumptions:</p>
           <ul>
