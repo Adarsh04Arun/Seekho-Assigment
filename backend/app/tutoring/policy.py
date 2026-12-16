@@ -12,7 +12,7 @@ WEAK_PREREQUISITE = 0.4
 def choose_intervention(state: StudentState, diagnosis: ErrorDiagnosis) -> TutoringAction:
     target = diagnosis.affected_skills[0]
     tried = [r.action for r in state.intervention_history
-             if r.target_skill == target and r.action != "independent_practice"]
+             if r.target_skill == target and not r.resolved and r.action != "independent_practice"]
 
     def act(action, reason, skill=target):
         return TutoringAction(action=action, reason=reason, target_skill=skill)

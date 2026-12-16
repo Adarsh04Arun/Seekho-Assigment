@@ -72,7 +72,26 @@ def test_unfinished_work_continues_to_the_end():
 
 
 def test_half_an_equation_is_understood():
-    assert play(begin("2(x+3)=14", "2x+3=14"), "it should be 2x + 6").phase == "transfer"
+    session = play(begin("2(x+3)=14", "2x+3=14"), "it should be 2x + 6")
+    assert session.checks[0].status == "valid" and "Keep going" in session.messages[-1].text
+
+
+def test_rest_of_the_working_is_checked_after_a_fix():
+    session = begin("2(x+3)=14", "2x+3=14", "2x=11", "x=5.5")
+    play(session, "2x+6=14")
+    assert session.phase == "tutoring" and "2x=11 from the old line" in session.messages[-1].text
+    assert [c.status for c in session.checks[:2]] == ["valid", "invalid"]
+    assert session.checks[2].status == "follows"
+    play(session, "2x=8")
+    assert "x=5.5 from the old line" in session.messages[-1].text
+    assert sum(not e.correct for e in session.state.evidence) == 1  # carried lines are not new mistakes
+    assert play(session, "x=4").phase == "transfer" and session.original_corrected
+
+
+def test_second_separate_mistake_is_found_after_the_first_is_fixed():
+    session = play(begin("2(x+3)=14", "2x+3=14", "2x=8", "x=6"), "2x+6=14")
+    assert session.phase == "tutoring" and session.diagnosis.first_suspected_step == 3
+    assert session.action.action in ("small_hint", "socratic_question")  # help starts again for a new line
 
 
 def test_copying_the_question_is_not_progress():

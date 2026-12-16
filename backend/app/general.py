@@ -22,6 +22,7 @@ BOTH_AGREE, AI_ONLY, CALCULATION_ONLY, DISAGREE = 0.85, 0.6, 0.75, 0.4
 CHECK = f"""You check a Class 10 (CBSE, India) student's maths working, line by line.
 First solve the question yourself. Then compare each line with the facts given and the lines before it.
 - Accept any valid method, skipped steps and sensible rounding. Style and missing units are not errors.
+- Fractions may be typed loosely: 3/4√2 can mean 3/(4√2). Use the reading that fits the working.
 - A line is incorrect only if it is false or does not follow. If it correctly continues an earlier mistake, call it
   carried. If you can't tell, for example because a figure is missing, call it unclear.
 - mistake: what seems to have gone wrong in the first incorrect line, without giving the right result. Empty if none.
@@ -88,16 +89,24 @@ def _diagnosis(key: AnswerKey, category: str, confidence: float, evidence: list[
         requires_clarification=confidence < CLARIFY_BELOW)
 
 
-def check(problem: ExtractedProblem) -> tuple[AnswerKey, list[StepCheck], ErrorDiagnosis]:
-    """Raises LLMUnavailable without a working model, NotSupported for other subjects."""
+def unfinished(key: AnswerKey) -> ErrorDiagnosis:
+    return _diagnosis(key, "incomplete_reasoning", 0.7, ["The AI found no wrong line"])
+
+
+def check(problem: ExtractedProblem, accepted: int = 0) -> tuple[AnswerKey, list[StepCheck], ErrorDiagnosis]:
+    """Raises LLMUnavailable without a working model, NotSupported for other subjects.
+
+    The first `accepted` lines were settled earlier in the session and are not judged again.
+    """
     question = problem.question_text.strip() or problem.question_expression
     lines = [s.expression for s in problem.student_steps]
     notes = knowledge.search_text(question, limit=2)
     raw = llm.generate_json(CHECK, "\n".join([
         "Question:", question, "", "Working:", *(f"Line {i}: {t}" for i, t in enumerate(lines, 1)), "",
+        *([f"Lines 1 to {accepted} are already accepted as correct. Judge the lines after them.", ""] if accepted else []),
         "Common mistakes in this area, for reference:", *(f"- {n['text']}" for n in notes)]),
         CHECK_SCHEMA, effort="medium", timeout=60)
-    if not raw["supported"]:
+    if not raw["supported"] and not accepted:
         raise NotSupported
     solved = solve_pair(question)
     values = solved or {str(v["letter"]).replace("θ", "t")[:5]: float(v["value"]) for v in raw["values"][:12]}
@@ -105,17 +114,19 @@ def check(problem: ExtractedProblem) -> tuple[AnswerKey, list[StepCheck], ErrorD
                     idea=raw["idea"][:600], corrected_line=raw["corrected_line"][:400],
                     final_answer=raw["final_answer"][:400], values=values, values_solved_by_code=bool(solved))
 
-    said = {int(entry["line"]): entry["verdict"] for entry in raw["lines"]}
+    said = {int(entry["line"]): entry["verdict"] for entry in raw["lines"]} | {i: "correct" for i in range(1, accepted + 1)}
     numbers = {i: check_line(text, values) for i, text in enumerate(_joined(lines), 1)}
     by_ai = next((i for i in range(1, len(lines) + 1) if said.get(i) == "incorrect"), None)
     # Proven means the line's own numbers, or values solved here rather than by the model.
-    proven = next((i for i, (true, used) in numbers.items() if true is False and (not used or solved)), None)
+    proven = next((i for i, (true, used) in numbers.items() if i > accepted and true is False and (not used or solved)), None)
 
     checks = []
     first = min((i for i in (by_ai, proven) if i), default=None)
     for i, text in enumerate(lines, 1):
         true, _ = numbers[i]
-        if first and i > first:
+        if first and i > first and said.get(i) == "carried":
+            status, note = "follows", "Built on the line to look at first"
+        elif first and i > first:
             status, note = "not_assessed", "Comes after the line to look at first"
         elif i == first:
             status, note = "invalid", ("The numbers on this line don't agree" if i == proven
@@ -132,7 +143,7 @@ def check(problem: ExtractedProblem) -> tuple[AnswerKey, list[StepCheck], ErrorD
             return key, checks, _diagnosis(key, "unknown", DISAGREE, ["Some lines could not be checked"])
         if not raw["finished"]:
             key.mistake = "The working is correct so far but not finished."
-            return key, checks, _diagnosis(key, "incomplete_reasoning", 0.7, ["The AI found no wrong line"])
+            return key, checks, unfinished(key)
         return key, checks, ErrorDiagnosis(
             rule="none", title="No error found", error_category="none", affected_skills=[],
             explanation="No line looked wrong.", evidence=["The AI found no wrong line"]
@@ -177,16 +188,20 @@ def read_reply(session: Session, reply: str, tutor_message: str) -> ReplyReading
                                                      ["Recalculating this line gives a different result"]))
 
     # A line that can be confirmed here doesn't need the model's opinion.
+    # When only the ending is missing, the model has to say whether this is the end.
+    fixing = session.phase == "tutoring" and session.diagnosis.error_category != "incomplete_reasoning"
     before = squash(session.current_question + session.working_line)
     for row in rows:
         true, used = check_line(row, key.values)
-        if session.phase == "tutoring" and squash(row) not in before and (
+        if fixing and squash(row) not in before and (
                 squash(row) == squash(key.corrected_line) or (true and used and key.values_solved_by_code)):
             return ReplyReading("correct", f"Wrote {row.strip()[:200]}", "math check", last_correct=row.strip()[:200])
 
     raw = llm.generate_json(REPLY, "\n".join([
         f"Question: {session.current_question}", f"Correct final answer: {key.final_answer}",
         f"Line that was wrong: {session.working_line if session.phase == 'tutoring' else 'none, this is a new question'}",
+        *(["Correct lines so far: " + " | ".join(c.expression for c in session.checks if c.status == "valid")]
+          if not session.used_items else []),
         f"It should say: {key.corrected_line or 'not known'}", f"What went wrong: {key.mistake or 'nothing yet'}",
         f"Idea needed: {key.idea or 'not known'}",
         # Evidence, not proof: these values came from the model.

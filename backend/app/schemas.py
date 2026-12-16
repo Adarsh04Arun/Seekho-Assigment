@@ -64,6 +64,7 @@ class InterventionRecord(BaseModel):
     target_skill: SkillId
     reason: str = Field(max_length=500)
     outcome: str | None = Field(default=None, max_length=500)
+    resolved: bool = False  # the line it was about has been fixed
 
 
 class StudentState(BaseModel):

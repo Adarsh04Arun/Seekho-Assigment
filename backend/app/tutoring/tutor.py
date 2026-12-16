@@ -124,6 +124,8 @@ def tutor_message(action: TutoringAction, diagnosis: ErrorDiagnosis, question: s
                   student_line: str | None, history: list[Message], use_llm: bool,
                   key: AnswerKey | None = None) -> Message:
     text, source = template(action.action, diagnosis.rule, working_line), "template"
+    if key and action.action == "small_hint" and diagnosis.error_category == "incomplete_reasoning":
+        text = f"Your working is right so far, up to {working_line}. What is left to find?"
     visual = (area_model(working_line) if action.action == "visual_explanation"
               and diagnosis.rule == "partial_distribution" else None)
 

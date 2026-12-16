@@ -8,7 +8,7 @@ from .diagnosis.skill_map import DEFAULT_PRIOR, ITEMS, PRACTICE, SCENARIOS, tran
 from .mathematics.parser import UnsupportedMath
 from .mathematics.verifier import verify
 from .schemas import (AnswerKey, ExtractedProblem, InterventionRecord, MathStep, Message, Session, StateChange,
-                      TutoringAction)
+                      StepCheck, TutoringAction)
 from .tutoring.policy import choose_intervention
 from .tutoring.replies import ReplyReading, read_reply
 from .tutoring.tutor import tutor_message
@@ -103,10 +103,8 @@ def _start_general(problem: ExtractedProblem) -> Session:
     key, checks, diagnosis = general.check(problem)
     question = problem.question_text.strip() or problem.question_expression
     chapter = f"C{key.chapter}"
-    wrong = next((c.expression for c in checks if c.status == "invalid"), None)
-    last = problem.student_steps[-1].expression if problem.student_steps else question
     session = Session(
-        mode="general", key=key, problem=problem, current_question=question, working_line=wrong or last,
+        mode="general", key=key, problem=problem, current_question=question, working_line=_line_to_discuss(checks, question),
         phase="tutoring", checks=checks, diagnosis=diagnosis, state=new_state(dict(DEFAULT_PRIOR)),
         action=TutoringAction(action="socratic_question", reason="Starting", target_skill=chapter), messages=[])
     session.state.current_concept = chapter
@@ -119,11 +117,106 @@ def _start_general(problem: ExtractedProblem) -> Session:
                         "That answer looks right, but I can't see how you got it.",
                         "No mistake was found, so check that the method carries over.")
         return session
-    if diagnosis.error_category not in ("unknown", "incomplete_reasoning") and not diagnosis.requires_clarification:
-        _observe(session, diagnosis.affected_skills, False, diagnosis.confidence,
-                 f"Possible mistake on line {diagnosis.first_suspected_step}")
+    _record_mistake(session)
     _teach(session, True)
     return session
+
+
+def _line_to_discuss(checks: list[StepCheck], question: str) -> str:
+    stuck = next((c for c in checks if c.status in ("invalid", "unread")), checks[-1] if checks else None)
+    return stuck.expression if stuck else question
+
+
+def _record_mistake(session: Session) -> None:
+    diagnosis = session.diagnosis
+    if session.mode == "algebra":
+        if diagnosis.rule not in ("incomplete", "unknown"):
+            _observe(session, diagnosis.affected_skills, False, diagnosis.confidence,
+                     f"{diagnosis.title} (line {diagnosis.first_suspected_step})")
+    elif diagnosis.error_category not in ("unknown", "incomplete_reasoning") and not diagnosis.requires_clarification:
+        _observe(session, diagnosis.affected_skills, False, diagnosis.confidence,
+                 f"Possible mistake on line {diagnosis.first_suspected_step}")
+
+
+def _pending(session: Session) -> int | None:
+    """Position of the line of the student's own working that is still being discussed."""
+    if session.used_items or session.scenario_id:  # on a practice question, or in a scripted demo
+        return None
+    open_lines = ("invalid", "unread") if session.mode == "general" else ("invalid",)
+    return next((i for i, c in enumerate(session.checks) if c.status in open_lines), None)
+
+
+def _fixed_lines(session: Session, reading: ReplyReading, reply: str, fallback: str) -> list[str]:
+    if session.mode == "algebra":
+        return [(reading.last_correct or reply_line(reading.evidence))[:200]]
+    return [row.strip()[:200] for row in re.split(r"[;\n]", reply) if "=" in row] or [fallback[:200]]
+
+
+def _keep_going(session: Session) -> None:
+    if session.mode == "general":
+        session.key.mistake, session.key.idea = "The working is correct so far but not finished.", ""
+        session.diagnosis = general.unfinished(session.key)
+    _practise(session, f"Yes, {session.working_line} is correct. Keep going to the final answer.",
+              "The new line is correct and the solution still needs finishing.")
+
+
+def _carry_on(session: Session, reading: ReplyReading, reply: str, at: int, use_llm: bool) -> None:
+    """Put the fixed line into the student's working, then check the lines after it."""
+    old = session.checks
+    fixed = _fixed_lines(session, reading, reply,
+                         old[at].expression if old[at].status == "unread" else " ".join(reply.split()))[:20 - at]
+    # A reply that reaches the answer replaces everything after the mistake.
+    later = [] if reading.finished else old[at + 1:][:20 - at - len(fixed)]
+    lines = [c.expression for c in old[:at]] + fixed + [c.expression for c in later]
+    session.problem.student_steps = [MathStep(step_number=i, expression=t) for i, t in enumerate(lines, 1)]
+    accepted = at + len(fixed)
+    settled = old[:at] + [StepCheck(step_number=at + i, expression=t, status="valid", note="You worked this out with help")
+                          for i, t in enumerate(fixed, 1)]
+    for record in session.state.intervention_history:
+        record.resolved = True
+
+    if reading.finished:
+        session.checks = settled
+        session.original_corrected = True
+        return _offer_transfer(session, "Yes, that gets you to the right answer.",
+                               "The question was finished with help, so check it on a new question without help.")
+
+    if session.mode == "general":
+        session.key, checks, session.diagnosis = general.check(session.problem, accepted)
+        session.checks = settled + checks[accepted:]
+        session.working_line = _line_to_discuss(session.checks, session.current_question)
+        student_line = None
+    else:
+        result = verify(session.problem.question_expression, session.problem.student_steps)
+        session.diagnosis = diagnose(result)
+        session.checks = settled + result.checks[accepted:]
+        session.working_line = result.before.text
+        student_line = result.after.text if result.after else None
+
+    for now, before in zip(session.checks[accepted:], later):
+        if now.status == "not_assessed" and before.status == "follows":
+            now.status, now.note = "follows", before.note
+
+    if session.diagnosis.rule == "none":
+        session.original_corrected = True
+        rest = " The rest of your working is right too." if later else ""
+        return _offer_transfer(session, f"Yes, that line is correct now.{rest}",
+                               "The whole solution is correct now, so check it on a new question without help.")
+
+    if session.diagnosis.rule == "incomplete" or session.diagnosis.error_category == "incomplete_reasoning" and (
+            session.diagnosis.first_suspected_step is None):
+        return _keep_going(session)
+    wrong = session.diagnosis.first_suspected_step
+    before = old[at + wrong - accepted] if wrong and wrong > accepted else None
+    if before and before.status == "follows":
+        # Sound work built on the old mistake. It needs updating, but it isn't a new error.
+        return _practise(session, f"Yes, that line is correct now. You worked out {before.expression} from the old "
+                         "line, so it needs to change too. What should it say now?",
+                         "This line carried the earlier mistake forward, so it isn't counted as a new one.")
+    _record_mistake(session)
+    _teach(session, use_llm, student_line)
+    message = session.messages[-1]
+    message.text = f"Yes, that line is correct now. {message.text}"[:2000]
 
 
 def _start_algebra(problem: ExtractedProblem, prior: dict[str, float] | None = None,
@@ -152,9 +245,7 @@ def _start_algebra(problem: ExtractedProblem, prior: dict[str, float] | None = N
                         "The solution is correct, so check that the method carries over.")
         return session
 
-    if diagnosis.rule not in ("incomplete", "unknown"):
-        _observe(session, diagnosis.affected_skills, False, diagnosis.confidence,
-                 f"{diagnosis.title} (line {diagnosis.first_suspected_step})")
+    _record_mistake(session)
     _teach(session, scenario_id is None, result.after.text if result.after else None)
     return session
 
@@ -183,7 +274,7 @@ def respond(session: Session, reply: str) -> Session:
     if session.phase == "transfer":
         _after_transfer(session, reading, not simulated)
     else:
-        _after_hint(session, reading, not simulated)
+        _after_hint(session, reading, reply, not simulated)
     return session
 
 
@@ -230,18 +321,24 @@ def _wrong_line(session: Session, reading: ReplyReading, use_llm: bool) -> None:
     _teach(session, use_llm)
 
 
-def _after_hint(session: Session, reading: ReplyReading, use_llm: bool) -> None:
+def _after_hint(session: Session, reading: ReplyReading, reply: str, use_llm: bool) -> None:
     rule, skills = session.diagnosis.rule, session.diagnosis.affected_skills
     if reading.kind == "correct":
         _observe(session, skills, True, 1.0, f"After a hint: {reading.evidence}", hinted=True)
         session.state.repeated_error_count = 0
-        unfinished = rule == "incomplete" or session.diagnosis.error_category == "incomplete_reasoning" and (
-            session.mode == "general")
+        at = _pending(session)
+        if at is not None:
+            return _carry_on(session, reading, reply, at, use_llm)
+        unfinished = rule == "incomplete" or session.mode == "general" and not session.used_items
         if unfinished and not reading.finished:
+            if not session.scenario_id:
+                for line in _fixed_lines(session, reading, reply, " ".join(reply.split()))[:20 - len(session.checks)]:
+                    step = len(session.checks) + 1
+                    session.checks.append(StepCheck(step_number=step, expression=line, status="valid",
+                                                    note="You worked this out with help"))
+                    session.problem.student_steps.append(MathStep(step_number=step, expression=line))
             session.working_line = reading.last_correct or reply_line(reading.evidence)
-            _practise(session, f"Yes, {session.working_line} is correct. Keep going to the final answer.",
-                      "The new line is correct and the solution still needs finishing.")
-            return
+            return _keep_going(session)
         if not session.transfer_results:
             session.original_corrected = True
         _offer_transfer(session, "Yes, that line is correct now.",

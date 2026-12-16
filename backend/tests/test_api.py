@@ -22,7 +22,7 @@ def send_photos(data=PNG):
 
 def test_session_round_trip():
     session = client.post("/api/diagnose", json={"problem": problem("2(x+3)=14", "2x+3=14").model_dump()}).json()
-    response = client.post("/api/respond", json={"session": session, "reply": "2x+6=14"})
+    response = client.post("/api/respond", json={"session": session, "reply": "2x+6=14\n2x=8\nx=4"})
     assert response.status_code == 200
     assert response.json()["phase"] == "transfer"
 

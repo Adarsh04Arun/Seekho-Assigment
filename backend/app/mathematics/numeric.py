@@ -6,6 +6,7 @@ degrees, as they always are in Class 10.
 """
 import math
 import re
+from itertools import product
 
 from .parser import normalise
 
@@ -38,8 +39,9 @@ def clean(text: str) -> str:
 
 
 class _Evaluator:
-    def __init__(self, text: str, values: dict[str, float], pi: float):
+    def __init__(self, text: str, values: dict[str, float], pi: float, tight: bool):
         self.tokens, self.values, self.pi, self.i, self.depth = [], values, pi, 0, 0
+        self.tight = tight
         pos, text = 0, text.strip()
         if not text or len(text) > 300:
             raise NotNumeric
@@ -86,7 +88,10 @@ class _Evaluator:
                 value *= self.signed()
             elif (kind, text) == ("op", "/"):
                 self.take()
-                value /= _safe(self.signed())
+                divisor = self.signed()
+                while self.tight and (self.peek()[0] in ("num", "fn", "var") or self.peek() == ("op", "(")):
+                    divisor *= self.power()
+                value /= _safe(divisor)
             elif kind in ("num", "fn", "var") or (kind, text) == ("op", "("):
                 value *= self.power()
             else:
@@ -145,9 +150,10 @@ class _Evaluator:
         raise NotNumeric
 
 
-def evaluate(text: str, values: dict[str, float] | None = None, pi: float = math.pi) -> float:
+def evaluate(text: str, values: dict[str, float] | None = None, pi: float = math.pi, tight: bool = False) -> float:
+    """tight reads 3/4√2 as 3/(4√2) instead of (3/4)√2. People write it both ways."""
     try:
-        return _Evaluator(clean(text), values or {}, pi).run()
+        return _Evaluator(clean(text), values or {}, pi, tight).run()
     except (OverflowError, ZeroDivisionError, RecursionError) as error:
         raise NotNumeric from error
 
@@ -177,19 +183,27 @@ def _check_statement(text: str, values: dict[str, float] | None) -> tuple[bool |
     def judge(known):
         best = None
         for pi in PI_VALUES:
-            results = []
-            for side in sides:
-                try:
-                    results.append(evaluate(side, known, pi))
-                except NotNumeric:
-                    continue
-            if len(results) < 2:
+            readings = []
+            for side in sides[:8]:
+                found = []
+                for tight in (False, True):
+                    try:
+                        value = evaluate(side, known, pi, tight)
+                    except NotNumeric:
+                        continue
+                    if value not in found:
+                        found.append(value)
+                if found:
+                    readings.append(found)
+            if len(readings) < 2:
                 return None
-            gap = max(abs(a - b) / max(abs(a), abs(b), 1e-9) if a != b else 0 for a, b in zip(results, results[1:]))
-            near = all(abs(a - b) <= 0.006 for a, b in zip(results, results[1:]))  # rounded to two places
-            best = min(gap, best) if best is not None else gap
-            if near:
-                best = 0
+            # Where a fraction can be read two ways, the line is only wrong if every reading is.
+            for results in product(*readings):
+                pairs = list(zip(results, results[1:]))
+                gap = max(abs(a - b) / max(abs(a), abs(b), 1e-9) if a != b else 0 for a, b in pairs)
+                if all(abs(a - b) <= 0.006 for a, b in pairs):  # rounded to two places
+                    gap = 0
+                best = min(gap, best) if best is not None else gap
         if best <= (1e-9 if exact else 0.005):
             return True
         # Between rounding and a real error, don't guess.

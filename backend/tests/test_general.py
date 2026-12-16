@@ -16,7 +16,7 @@ LOAD = lambda name: json.loads((knowledge.DATA / name).read_text(encoding="utf-8
     ("Area = 22/7 × 7 × 7 = 154 cm²", True), ("= 22/7 * 49 = 144", False), ("sin 30° + cos 60° = 1", True),
     ("tan 45° = 0", False), ("sin² 30 + cos² 30 = 1", True), ("mean = 1234/30 = 41.13", True), ("13 × 12 = 146", False),
     ("h = 30√3 = 51.96 m", True), ("5 = 0, so there is no solution", None), ("5 = 0", None), ("2 × 3 = 6 ≠ 7", None),
-    ("tan 30 = 1/√3 so 3 + 4 = 7", True), ("tan 45 = 1, so 3 + 4 = 8", False), ("tan 60° = 30/h", None), ("OA is perpendicular to PA", None), ("", None),
+    ("3/4√2 = 3√2/8", True), ("1/2√3 = 0.87", True), ("3/4√2 = 5√2/8", False), ("tan 30 = 1/√3 so 3 + 4 = 7", True), ("tan 45 = 1, so 3 + 4 = 8", False), ("tan 60° = 30/h", None), ("OA is perpendicular to PA", None), ("", None),
 ])
 def test_recalculating_a_line(text, expected):
     assert check_line(text)[0] is expected
@@ -50,15 +50,19 @@ ANSWER = {"supported": True, "chapter": 3, "final_answer": "x = 3, y = -2", "err
 PAIR = ["x = -1 - 2y", "2(-1 - 2y) - 3y - 12 = 0", "-2 - 2y - 3y - 12 = 0"]
 
 
-def begin(monkeypatch, question, steps, wrong=None, reply=None, **changes):
+def begin(monkeypatch, question, steps, wrong=None, reply=None, then=(), **changes):
+    """then: the AI's answers when the working is checked again after a fix."""
     monkeypatch.setenv("GROQ_API_KEY", "test")
     answer = ANSWER | changes | {"lines": [
         {"line": i, "verdict": "incorrect" if i == wrong else "correct"} for i in range(1, len(steps) + 1)]}
 
+    seen = []
+
     def fake(system, text, schema, **options):
         fields = schema["properties"]
         if "lines" in fields:
-            return answer
+            seen.append(text)
+            return answer if len(seen) == 1 else answer | {"lines": [], "finished": True} | then[len(seen) - 2]
         if "verdict" in fields:
             return {"verdict": reply, "evidence": "quoted", "mistake": "m", "idea": "i"}
         raise llm.LLMUnavailable("use the built-in message")
@@ -123,12 +127,12 @@ def test_correct_reply_with_two_statements_is_not_called_wrong(monkeypatch):
 
 
 def test_a_line_confirmed_by_calculation_does_not_need_the_ai(monkeypatch):
-    session = begin(monkeypatch, "x + 2y + 1 = 0; 2x - 3y - 12 = 0", PAIR, wrong=3, reply="confirms_error")
+    session = begin(monkeypatch, "x + 2y + 1 = 0; 2x - 3y - 12 = 0", PAIR, wrong=3, reply="confirms_error", then=[{}])
     assert respond(session, "-2 - 4y - 3y - 12 = 0").phase == "transfer"
 
 
 def test_a_fix_is_recognised_after_another_wrong_reply(monkeypatch):
-    session = begin(monkeypatch, "Solve by substitution.", PAIR, wrong=3, reply="new_error")
+    session = begin(monkeypatch, "Solve by substitution.", PAIR, wrong=3, reply="new_error", then=[{}])
     session = respond(session, "the 2 only goes with the -1")
     assert respond(session, "-2 - 4y - 3y - 12 = 0").phase == "transfer"
 
@@ -146,6 +150,36 @@ def test_chapter_hints_never_come_from_the_smaller_model(monkeypatch):
 def test_copying_a_true_line_is_not_progress(monkeypatch):
     session = begin(monkeypatch, "x + 2y + 1 = 0; 2x - 3y - 12 = 0", PAIR, wrong=3, reply="unclear")
     assert respond(session, "x + 2y + 1 = 0").phase == "tutoring"
+
+
+TRIG = ["Multiply 1/√2 on both sides", "sin x × 1/√2 + cos x × 1/√2 = 3/4√2 = 3√2/8", "sin(x + 45°) = 3√2/8",
+        "x = sin^-1(3√2/8) - 45°"]
+
+
+def test_loosely_typed_fraction_is_not_called_wrong(monkeypatch):
+    session = begin(monkeypatch, "Solve sin x + cos x = 3/4", TRIG, wrong=None, chapter=8, finished=True)
+    assert session.diagnosis.rule == "none" and session.checks[1].status == "valid"
+
+
+def test_lines_after_a_fix_are_checked_before_a_new_question(monkeypatch):
+    fix = "sin x/sqrt(2) + cos x/sqrt(2) = 3*sqrt(2)/8"
+    rows = lambda **bad: [{"line": i, "verdict": bad.get(f"l{i}", "correct")} for i in range(1, 5)]
+    session = begin(monkeypatch, "Solve sin x + cos x = 3/4", TRIG, wrong=2, chapter=8, reply="corrected",
+                    then=[{"lines": rows(l2="incorrect", l3="incorrect")}, {"lines": rows()}])
+    session = respond(session, fix)
+    assert session.phase == "tutoring" and not session.used_items
+    assert [c.status for c in session.checks] == ["valid", "valid", "invalid", "not_assessed"]
+    assert session.checks[1].expression == fix and session.working_line == TRIG[2]
+    session = respond(session, "sin(x + 45°) = 3√2/8")
+    assert session.phase == "transfer" and "rest of your working is right" in session.messages[-1].text
+    assert {c.status for c in session.checks} == {"valid"}
+
+
+def test_last_step_of_unfinished_work_can_finish_it(monkeypatch):
+    session = begin(monkeypatch, "x + 2y + 1 = 0; 2x - 3y - 12 = 0", PAIR[:2], reply="finished")
+    assert session.diagnosis.error_category == "incomplete_reasoning"
+    assert "right so far" in session.messages[-1].text
+    assert respond(session, "y = -2, x = 3").phase == "transfer"
 
 
 def test_plain_algebra_still_uses_the_exact_checker(monkeypatch):

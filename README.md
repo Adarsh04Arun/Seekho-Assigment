@@ -39,6 +39,7 @@ An ordinary AI maths solver gives the right answer. That doesn't tell a student 
 
 - The first line that doesn't follow is the most useful place to start.
 - One wrong line is evidence of a misconception, not proof.
+- After a line is fixed, the tutor checks the lines below it before moving on. Lines that only carried the old mistake forward need updating, but are not counted as new mistakes. The two scripted demos skip this step.
 - Correcting a question with help is not the same as learning it, so a new question without hints comes next.
 
 ## How it works
@@ -140,7 +141,7 @@ Running `evaluate.py` without `--static` rewrites the results file without the L
 - The answer key for chapter questions travels with the session, so a student could find it in the browser's developer tools. The page doesn't show it.
 - Each chapter has only two practice questions.
 - The smaller model once wrote a hint with false maths in testing. Chapter hints now come only from the main model, or from built-in messages when it is at its limit. The smaller model can still check lines and judge replies then, which is less reliable.
-- Photo reading has been tried live on only two generated images in a handwriting font, both read correctly. It has not been tried on real handwriting.
+- Photo reading has been tried on one person's real handwriting, in two photos. Sideways photos were badly misread, so the page has buttons to turn and crop. Upright photos still had an occasional wrong character, and a misread line can look like a student's mistake, so every line should be compared with the photo.
 - Messages worded by the model were checked by eye on a few examples. Early ones gave the idea away, so the prompt was tightened and a check was added, but some may still hint too strongly.
 - `3(x + 5)` to `3x + 8` is called a calculation slip, though the student may have added instead of multiplying (case C24).
 - Two mistakes in one line are usually reported as "not recognised".
@@ -148,7 +149,7 @@ Running `evaluate.py` without `--static` rewrites the results file without the L
 - Without a key, replies in words are matched against short phrase lists and are easily misread.
 - The check for revealed answers catches equations and common phrasings, not every possible hint.
 - The vision model, `qwen/qwen3.8-27b`, is a Groq preview model and could be withdrawn at short notice. Set `GROQ_VISION_MODEL` to change it.
-- Groq's free plan allows 10 requests a minute and 100 a day for each model. In chapter work, a new question or a reply can use two requests to the main model, so the free plan covers about 50 a day. Past the limit, photos fail with a message and hints fall back to the built-in ones.
+- Groq's free plan allows 10 requests a minute and 100 a day for each model. In chapter work, a new question can use two requests to the main model, and a reply up to three, so the free plan covers roughly 35 to 50 a day. Past the limit, photos fail with a message and hints fall back to the built-in ones.
 - The teaching notes have a modest effect. In ten pairs of live hints, with and without notes, the wording was often similar. Some questions aimed more closely at the idea, and no measurement was made. The source shown under a hint is what the model reports using.
 - The call limit is shared by all visitors. A public launch would need limits per user.
 
