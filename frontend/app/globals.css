@@ -56,6 +56,7 @@ nav button[aria-pressed="true"] { color: var(--text-ink); border-color: var(--ma
 }
 .working { font-family: var(--hand), cursive; color: var(--ballpoint); }
 .question { font-size: 1.75rem; line-height: calc(var(--grid) * 2); font-weight: 700; color: var(--text-ink); }
+.question.long { font: 500 1.125rem/var(--grid) var(--text), sans-serif; white-space: pre-line; margin-bottom: 8px; }
 .working li { position: relative; font-size: 1.6rem; line-height: calc(var(--grid) * 2); }
 .working .mark { position: absolute; left: -52px; width: 24px; text-align: center; color: var(--tick); font-weight: 700; }
 .working .invalid .mark { color: var(--margin); }

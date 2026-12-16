@@ -7,7 +7,7 @@ const text = Mukta({ weight: ["400", "500", "700"], subsets: ["latin"], variable
 
 export const metadata: Metadata = {
   title: "Maths tutor that finds the missing idea",
-  description: "Checks algebra line by line, finds the likely cause of a mistake, and changes how it helps.",
+  description: "Checks Class 10 maths line by line, finds the likely cause of a mistake, and changes how it helps.",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

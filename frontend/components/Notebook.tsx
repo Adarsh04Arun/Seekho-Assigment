@@ -18,7 +18,9 @@ export function Notebook({ session }: { session: Session }) {
   return (
     <article className="page">
       <div className="working">
-        <p className="question">{maths(session.problem.question_expression)}</p>
+        <p className={session.mode === "general" ? "question long" : "question"}>
+          {maths(session.mode === "general" ? session.problem.question_text || session.problem.question_expression : session.problem.question_expression)}
+        </p>
         <ol>
           {session.checks.map((c) => (
             <li key={c.step_number} className={c.status}>

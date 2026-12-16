@@ -24,7 +24,7 @@ export function OwnWork({ setup }: { setup: Setup }) {
 
   const readPhotos = () => run("read", async () => {
     const found = await extract(photos.question!, photos.attempt!);
-    setQuestion(found.question_expression);
+    setQuestion(found.question_expression || found.question_text);
     setWorking(found.student_steps.map((s) => s.expression).join("\n"));
     setUnsure(found.ambiguities);
   });
@@ -33,7 +33,7 @@ export function OwnWork({ setup }: { setup: Setup }) {
     e.preventDefault();
     const steps = working.split("\n").map((l) => l.trim()).filter(Boolean);
     run("check", async () => setSession(await diagnose({
-      question_text: "", question_expression: question.trim(),
+      question_text: question.trim(), question_expression: question.trim(),
       student_steps: steps.map((expression, i) => ({ step_number: i + 1, expression })),
       // Pressing the button confirms the lines, whether typed or read from a photo.
       extraction_confidence: 1, needs_student_confirmation: false, ambiguities: [],
@@ -89,16 +89,21 @@ export function OwnWork({ setup }: { setup: Setup }) {
         </div>
       )}
       <label>Question
-        <input className="hand" value={question} onChange={(e) => setQuestion(e.target.value)} required maxLength={120}
-          placeholder="2(x + 3) = 14" autoComplete="off" spellCheck={false} />
+        <textarea className="hand" rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} required maxLength={1400}
+          placeholder="Find the 10th term of the AP 2, 7, 12, ..." spellCheck={false} />
       </label>
       <label>Your working, one line at a time
         <textarea className="hand" rows={6} value={working} onChange={(e) => setWorking(e.target.value)} required maxLength={1500}
-          placeholder={"2x + 3 = 14\n2x = 11"} spellCheck={false} />
+          placeholder={"a = 2, d = 5\na_10 = 2 + 10 × 5\n= 52"} spellCheck={false} />
       </label>
-      <p className="small">Works with equations and expressions in one variable. Write x² as x^2, and put “or” between two solutions.</p>
+      <p className="small">
+        {setup.photo_reading
+          ? "Works with every chapter of Class 10 maths. If the question has a figure, describe it in words: the points, lengths and angles."
+          : "This server has no AI key, so it checks only equations and expressions in one variable."}{" "}
+        Write x² as x^2 and √3 as √3 or sqrt(3).
+      </p>
       {alert}
-      <button className="primary" disabled={!!busy}>{busy === "check" ? "Checking" : "Check working"}</button>
+      <button className="primary" disabled={!!busy}>{busy === "check" ? "Checking each line" : "Check working"}</button>
     </form>
   );
 }

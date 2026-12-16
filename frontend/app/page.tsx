@@ -21,8 +21,8 @@ export default function Page() {
       <header className="top">
         <h1>Two students, one mistake, two ways to help</h1>
         <p>
-          This tutor checks each line of algebra, works out which idea might be missing, and changes its approach when a
-          hint doesn&apos;t work.
+          This Class 10 maths tutor checks each line of working, works out which idea might be missing, and changes its
+          approach when a hint doesn&apos;t work.
         </p>
         <nav aria-label="Choose a view">
           <button aria-pressed={view === "demo"} onClick={() => setView("demo")}>Compare two students</button>

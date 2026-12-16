@@ -22,6 +22,7 @@ export type Message = {
 
 export type Session = {
   scenario_id: string | null;
+  mode: "algebra" | "general";
   problem: Problem;
   current_question: string;
   phase: "tutoring" | "transfer" | "complete" | "handed_over";

@@ -7,6 +7,8 @@ export function Reasoning({ session, skills }: { session: Session; skills: Recor
   const last = session.changes.at(-1);
   const moved = Object.keys(skills).filter(
     (s) => d.affected_skills.includes(s) || Math.abs(state.mastery[s] - state.prior[s]) > 0.01);
+  // The AI describes a mistake freely, and that can include the right step.
+  const hidden = session.mode === "general" && d.rule !== "none";
   const transfer = session.transfer_results.at(-1);
 
   return (
@@ -14,12 +16,25 @@ export function Reasoning({ session, skills }: { session: Session; skills: Recor
       <h3>Why the tutor did this</h3>
       <p className="move"><strong>{words(action.action)}</strong> {action.reason}</p>
 
+      <h4>How it was checked</h4>
+      <p>
+        {session.mode === "algebra"
+          ? "Each line was checked exactly, using fixed rules of algebra."
+          : "AI read the working, and the numbers were recalculated separately where possible. It can be wrong, so ask your teacher if you disagree."}
+      </p>
+
       <h4>Likely cause</h4>
       <p>
-        {d.title}
+        {hidden ? "A step to look at again" : d.title}
         {d.rule !== "none" && <> ({words(d.error_category)}{d.first_suspected_step ? `, line ${d.first_suspected_step}` : ""}). Confidence {percent(d.confidence)}{d.requires_clarification && ", so the tutor asks first"}.</>}
       </p>
       <ul>{d.evidence.map((e) => <li key={e}>{maths(e)}</li>)}</ul>
+      {hidden && d.explanation && (
+        <details>
+          <summary>Show the suspected mistake (this can give the step away)</summary>
+          <p>{maths(d.explanation)}</p>
+        </details>
+      )}
       {d.alternatives.length > 0 && <p>It could also be: {d.alternatives.join("; ")}.</p>}
 
       {moved.length > 0 && <>
