@@ -96,8 +96,6 @@ Plain code in `session.py` runs the loop. It brings in an AI model for one small
 
 **Guardrails** (`backend/app/tutoring/guardrails.py`) check AI text before a student sees it. A hint is blocked if it gives the answer away, explains too early, has a wrong calculation, praises a mistake, is unkind, asks for personal details, goes off topic or can't be read. A built-in hint is shown instead, and the reason is recorded. The rules look for patterns, so some things will still get through.
 
-To edit the diagram, open [`agent.excalidraw`](docs/agent.excalidraw) at [excalidraw.com](https://excalidraw.com), then export it as `frontend/public/agent.svg`.
-
 ### The two ways of checking
 
 | | Algebra in one variable | Every other chapter |
