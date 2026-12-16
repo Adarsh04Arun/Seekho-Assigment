@@ -1,10 +1,11 @@
 """Score the annotated cases and write docs/evaluation-results.md.
 
     python evaluate.py            the verifier and buggy rules
-    python evaluate.py --static   also a static LLM baseline (needs GEMINI_API_KEY)
+    python evaluate.py --static   also a static LLM baseline (needs GROQ_API_KEY)
 """
 import json
 import sys
+import time
 from pathlib import Path
 
 from app import llm
@@ -33,7 +34,8 @@ def rules(case):
 
 def static(case):
     lines = "\n".join(f"Line {i}: {s}" for i, s in enumerate(case["steps"], 1))
-    raw = llm.generate_json(STATIC_PROMPT, [{"text": f"Question: {case['question']}\n{lines}"}], STATIC_SCHEMA)
+    time.sleep(7)  # the free plan allows 10 requests a minute
+    raw = llm.generate_json(STATIC_PROMPT, f"Question: {case['question']}\n{lines}", STATIC_SCHEMA)
     return raw["first_invalid_line"] or None, raw["category"]
 
 
@@ -41,7 +43,7 @@ def main():
     systems = {"Verifier and buggy rules": rules}
     if "--static" in sys.argv:
         if not llm.configured():
-            sys.exit("Set GEMINI_API_KEY to run the static baseline.")
+            sys.exit("Set GROQ_API_KEY to run the static baseline.")
         systems[f"Static LLM ({llm.model()})"] = static
     results = {name: [run(c) for c in CASES] for name, run in systems.items()}
     total = len(CASES)
@@ -58,7 +60,7 @@ def main():
         unsupported = sum(found[i][1] not in ("none", "unknown") for i in no_cause)
         out.append(f"| {name} | {step}/{total} | {category}/{total} | {unsupported}/{len(no_cause)} |")
     if len(systems) == 1:
-        out += ["", "The static LLM baseline has not been run. Use `python evaluate.py --static` with a Gemini key."]
+        out += ["", "The static LLM baseline has not been run. Use `python evaluate.py --static` with a Groq key."]
     out += ["", "Unsupported diagnosis: an error cause was claimed although the case has no error or no clear cause.",
             "", "| Case | What it tests | Question | Working | Expected | " + " | ".join(systems) + " |",
             "| --- " * (5 + len(systems)) + "|"]

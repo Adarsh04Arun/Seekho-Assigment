@@ -77,14 +77,14 @@ def tutor_message(action: TutoringAction, diagnosis: ErrorDiagnosis, question: s
     if use_llm and llm.configured() and action.action != "human_support":
         recent = "\n".join(f"{m.role}: {m.text}" for m in history[-6:])
         try:
-            raw = llm.generate_json(SYSTEM, [{"text": (
+            raw = llm.generate_json(SYSTEM, (
                 f"Question: {question}\nLast correct line: {working_line}\n"
                 f"Student's next line: {student_line or 'none yet'}\n"
                 f"Possible error: {diagnosis.explanation} (confidence {diagnosis.confidence})\n"
                 f"Skill: {SKILLS[action.target_skill]['name']}\nStrategy: {action.action}\n"
                 f"Example of this strategy: {text}\n"
                 + ("A blank area diagram is shown beside your message.\n" if visual else "")
-                + f"Conversation so far:\n{recent}")}], SCHEMA, 20)
+                + f"Conversation so far:\n{recent}"), SCHEMA, timeout=20)
             written = str(raw.get("message", "")).strip()
             if 0 < len(written) <= 700 and not reveals_answer(
                     written, question, [working_line] + ([student_line] if student_line else [])):

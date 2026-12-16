@@ -8,7 +8,7 @@ student work, and say nothing about learning gains.
 | --- | --- | --- | --- |
 | Verifier and buggy rules | 24/24 | 23/24 | 0/5 |
 
-The static LLM baseline has not been run. Use `python evaluate.py --static` with a Gemini key.
+The static LLM baseline has not been run. Use `python evaluate.py --static` with a Groq key.
 
 Unsupported diagnosis: an error cause was claimed although the case has no error or no clear cause.
 

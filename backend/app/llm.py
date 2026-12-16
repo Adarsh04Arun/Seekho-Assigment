@@ -1,4 +1,5 @@
-"""Minimal Gemini REST client. The app works without a key, minus photo reading."""
+"""Minimal Groq REST client. The app works without a key, minus photo reading."""
+import base64
 import json
 import logging
 import os
@@ -9,7 +10,7 @@ from collections import deque
 import httpx
 
 log = logging.getLogger("tutor.llm")
-BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+URL = "https://api.groq.com/openai/v1/chat/completions"
 
 
 class LLMUnavailable(RuntimeError):
@@ -17,11 +18,15 @@ class LLMUnavailable(RuntimeError):
 
 
 def model() -> str:
-    return os.getenv("GEMINI_MODEL") or "gemini-3.8-flash"
+    return os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b"
+
+
+def vision_model() -> str:
+    return os.getenv("GROQ_VISION_MODEL") or "qwen/qwen3.8-27b"
 
 
 def configured() -> bool:
-    return bool(os.getenv("GEMINI_API_KEY"))
+    return bool(os.getenv("GROQ_API_KEY"))
 
 
 _calls: deque[float] = deque()
@@ -30,7 +35,7 @@ _lock = threading.Lock()
 
 def _take_slot() -> None:
     """One process-wide cap, so a public demo cannot run up the API bill."""
-    limit = int(os.getenv("LLM_CALLS_PER_MINUTE") or 20)
+    limit = int(os.getenv("LLM_CALLS_PER_MINUTE") or 10)
     now = time.monotonic()
     with _lock:
         while _calls and now - _calls[0] > 60:
@@ -40,32 +45,53 @@ def _take_slot() -> None:
         _calls.append(now)
 
 
-def generate_json(system: str, parts: list[dict], schema: dict, timeout: float = 45) -> dict:
+def _strict(schema):
+    """Groq's strict mode needs every field required and no extra ones."""
+    if isinstance(schema, list):
+        return [_strict(s) for s in schema]
+    if not isinstance(schema, dict):
+        return schema
+    result = {key: _strict(value) for key, value in schema.items()}
+    if schema.get("type") == "object":
+        result |= {"required": list(schema["properties"]), "additionalProperties": False}
+    return result
+
+
+def generate_json(system: str, text: str, schema: dict, images: list[tuple[str, bytes]] = (),
+                  timeout: float = 45) -> dict:
+    """images are (media type, bytes) pairs. They switch the call to the vision model."""
     if not configured():
         raise LLMUnavailable("Photo reading is not set up on this server.")
     _take_slot()
+    content = [{"type": "text", "text": text}] + [
+        {"type": "image_url", "image_url": {"url": f"data:{kind};base64,{base64.b64encode(data).decode()}"}}
+        for kind, data in images]
     try:
         response = httpx.post(
-            f"{BASE}/{model()}:generateContent",
-            headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+            URL,
+            headers={"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}"},
             json={
-                "systemInstruction": {"parts": [{"text": system}]},
-                "contents": [{"role": "user", "parts": parts}],
-                "generationConfig": {"responseMimeType": "application/json",
-                                     "responseJsonSchema": schema},
+                "model": vision_model() if images else model(),
+                "messages": [{"role": "system", "content": system},
+                             {"role": "user", "content": content if images else text}],
+                "response_format": {"type": "json_schema", "json_schema": {
+                    "name": "answer", "strict": True, "schema": _strict(schema)}},
+                # Copying a photo needs no reasoning, and the free plan allows 8K tokens a minute.
+                "reasoning_effort": "none" if images else "low",
+                "max_completion_tokens": 2048,
             },
             timeout=timeout,
         )
         response.raise_for_status()
-        candidate = response.json()["candidates"][0]
-        text = "".join(p.get("text", "") for p in candidate["content"]["parts"] if not p.get("thought"))
-        data = json.loads(text)
+        data = json.loads(response.json()["choices"][0]["message"]["content"])
         if not isinstance(data, dict):
             raise ValueError("expected a JSON object")
         return data
     except httpx.HTTPStatusError as error:
-        log.warning("Gemini returned %s: %s", error.response.status_code, error.response.text[:300])
-        raise LLMUnavailable("The AI service rejected the request.") from error
+        status = error.response.status_code
+        log.warning("Groq returned %s: %s", status, error.response.text[:300])
+        raise LLMUnavailable("The tutor is busy. Try again in a minute." if status == 429
+                             else "The AI service rejected the request.") from error
     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as error:
-        log.warning("Gemini call failed: %s", type(error).__name__)
+        log.warning("Groq call failed: %s", type(error).__name__)
         raise LLMUnavailable("The AI service did not return a usable answer.") from error

@@ -1,3 +1,4 @@
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -11,7 +12,7 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20
 
 
 def use_llm(monkeypatch, answer):
-    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.setenv("GROQ_API_KEY", "test")
     monkeypatch.setattr(llm, "generate_json", lambda *a, **k: answer)
 
 
@@ -88,6 +89,37 @@ def test_leaking_model_message_is_replaced(monkeypatch):
 def test_good_model_message_is_used(monkeypatch):
     use_llm(monkeypatch, {"message": "What does the 2 outside the bracket do?"})
     assert begin("2(x+3)=14", "2x+3=14").messages[0].source == "llm"
+
+
+def test_groq_request_uses_the_right_model_and_a_strict_schema(monkeypatch):
+    sent = []
+
+    def post(url, headers, json, timeout):
+        sent.append(json)
+        return httpx.Response(200, request=httpx.Request("POST", url),
+                              json={"choices": [{"message": {"content": '{"a": [{"b": "ok"}]}'}}]})
+
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.setattr(httpx, "post", post)
+    llm._calls.clear()
+    schema = {"type": "object", "properties": {"a": {"type": "array", "items": {
+        "type": "object", "properties": {"b": {"type": "string"}}}}}}
+    assert llm.generate_json("s", "t", schema) == {"a": [{"b": "ok"}]}
+    llm.generate_json("s", "t", schema, images=[("image/png", PNG)])
+    text, photo = sent
+    assert (text["model"], photo["model"]) == ("openai/gpt-oss-120b", "qwen/qwen3.8-27b")
+    assert photo["messages"][1]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")
+    strict = text["response_format"]["json_schema"]["schema"]
+    for part, field in ((strict, "a"), (strict["properties"]["a"]["items"], "b")):
+        assert part["required"] == [field] and part["additionalProperties"] is False
+
+
+def test_groq_rate_limit_is_explained(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "test")
+    monkeypatch.setattr(httpx, "post", lambda url, **k: httpx.Response(429, request=httpx.Request("POST", url)))
+    llm._calls.clear()
+    response = send_photos()
+    assert response.status_code == 503 and "busy" in response.json()["detail"]
 
 
 def test_call_cap(monkeypatch):

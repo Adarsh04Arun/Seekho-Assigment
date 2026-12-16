@@ -21,13 +21,13 @@ bun install
 bun run dev
 ```
 
-Open http://localhost:3000. Both demos and typed input work without an API key. To read photos and have the model word the hints, set `GEMINI_API_KEY` in the backend's environment first. `backend/.env.example` lists the settings. To load them from a file, copy it to `backend/.env` and add `--env-file .env` after `uv run`.
+Open http://localhost:3000. Both demos and typed input work without an API key. To read photos and have the model word the hints, set `GROQ_API_KEY` in the backend's environment first. `backend/.env.example` lists the settings. To load them from a file, copy it to `backend/.env` and add `--env-file .env` after `uv run`.
 
 Tests: `uv run --no-project pytest` in `backend`. Evaluation: `uv run --no-project python evaluate.py`.
 
 ## Deploy it
 
-**Backend on Render.** Choose New, then Blueprint, and pick this repository. `render.yaml` sets up the service. Enter `GEMINI_API_KEY` when asked, or leave it empty. Copy the service's address.
+**Backend on Render.** Choose New, then Blueprint, and pick this repository. `render.yaml` sets up the service. Enter `GROQ_API_KEY` when asked, or leave it empty. Copy the service's address.
 
 **Frontend on Vercel.** Import the repository, set Root Directory to `frontend`, and add `BACKEND_URL` with the Render address. Vercel picks up Bun from `bun.lock`. `BACKEND_URL` is read during the build, so redeploy after changing it.
 
@@ -45,13 +45,13 @@ An ordinary AI maths solver gives the right answer. That doesn't tell a student 
 
 | Stage | What it does | Code in `backend/app` |
 | --- | --- | --- |
-| Read | Gemini copies the photos into lines. The student always reviews them before checking. | `extraction/` |
+| Read | A Groq vision model copies the photos into lines. The student always reviews them before checking. | `extraction/` |
 | Verify | A strict parser and SymPy compare each line with the one before. | `mathematics/` |
 | Diagnose | Known mistakes ("buggy rules") are applied to the last correct line. A match with the student's line is evidence. | `mathematics/transformations.py`, `diagnosis/misconception.py` |
 | Estimate | A DINA-style model updates six skill estimates. | `diagnosis/cognitive_model.py` |
 | Choose | Fixed rules pick the next strategy. | `tutoring/policy.py` |
-| Teach | A built-in message, or one worded by Gemini. | `tutoring/tutor.py` |
-| Read reply | Maths is verified. Words are judged by Gemini, or by simple word rules without a key. | `tutoring/replies.py` |
+| Teach | A built-in message, or one worded by a Groq text model. | `tutoring/tutor.py` |
+| Read reply | Maths is verified. Words are judged by the text model, or by simple word rules without a key. | `tutoring/replies.py` |
 
 The language model never decides whether maths is right or which strategy to use. Its messages are checked before they are shown. If one contains the answer or the corrected line, a built-in message replaces it.
 
@@ -59,7 +59,7 @@ The server stores nothing. The browser holds the session and sends it with each 
 
 ### Changes from the plan
 
-`docs/implementation-plan.md` suggested Streamlit. This uses Next.js and FastAPI instead. Session state lives in the browser rather than SQLite. `human_support` was added for when every strategy has been tried.
+`docs/implementation-plan.md` suggested Streamlit. This uses Next.js and FastAPI instead. Session state lives in the browser rather than SQLite. Groq replaces Gemini, with one model for photos and one for text. `human_support` was added for when every strategy has been tried.
 
 ## Why this approach
 
@@ -94,12 +94,14 @@ The plan also calls for comparing against a static LLM tutor. The script support
 ## Limitations
 
 - Only equations and expressions in one variable are supported. No word problems, geometry, simultaneous equations or division by a variable.
-- Photo reading and model-worded messages are tested with stand-in responses, not yet with the live Gemini service or real handwriting.
+- Photo reading and model-worded messages are tested with stand-in responses, not yet with the live Groq service or real handwriting.
 - `3(x + 5)` to `3x + 8` is called a calculation slip, though the student may have added instead of multiplying (case C24).
 - Two mistakes in one line are usually reported as "not recognised".
 - Confidence, slip, guess and starting values are chosen by hand. The model has no notion of learning over time, so after several errors one correct answer barely moves it.
 - Without a key, replies in words are matched against short phrase lists and are easily misread.
 - The check for revealed answers catches equations and common phrasings, not every possible hint.
+- The vision model, `qwen/qwen3.8-27b`, is a Groq preview model and could be withdrawn at short notice. Set `GROQ_VISION_MODEL` to change it.
+- Groq's free plan allows 10 requests a minute and 100 a day for each model. Each typed reply can use two. Past the limit, photos fail with a message and hints fall back to the built-in ones.
 - The call limit is shared by all visitors. A public launch would need limits per user.
 
 ## Next

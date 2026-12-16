@@ -74,7 +74,7 @@ export function OwnWork({ setup }: { setup: Setup }) {
       {setup.photo_reading ? (
         <fieldset>
           <legend>Add photos</legend>
-          <p>The photos go to Google&apos;s Gemini to be read. Leave names and faces out of the picture.</p>
+          <p>The photos go to Groq, an AI service, to be read. Leave names and faces out of the picture.</p>
           <label>Photo of the question<input type="file" accept="image/*" onChange={(e) => setPhotos({ ...photos, question: e.target.files?.[0] })} /></label>
           <label>Photo of your working<input type="file" accept="image/*" onChange={(e) => setPhotos({ ...photos, attempt: e.target.files?.[0] })} /></label>
           <button type="button" className="secondary" onClick={readPhotos} disabled={!!busy || !photos.question || !photos.attempt}>

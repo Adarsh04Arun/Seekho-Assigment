@@ -10,9 +10,11 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.11
-      - key: GEMINI_API_KEY
+      - key: GROQ_API_KEY
         sync: false
-      - key: GEMINI_MODEL
-        value: gemini-3.8-flash
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_VISION_MODEL
+        value: qwen/qwen3.8-27b
       - key: LLM_CALLS_PER_MINUTE
-        value: "20"
+        value: "10"
