@@ -1,0 +1,43 @@
+import { maths, type Message, type Session } from "@/lib/api";
+
+const MARK = { valid: "✓", invalid: "?", follows: "", not_assessed: "", unread: "" };
+
+function AreaModel({ model }: { model: NonNullable<Message["area_model"]> }) {
+  return (
+    <figure className="area">
+      <table>
+        <caption>Fill in each part</caption>
+        <thead><tr><td />{model.terms.map((t, i) => <th key={i} scope="col">{maths(t)}</th>)}</tr></thead>
+        <tbody><tr><th scope="row">{model.multiplier}</th>{model.terms.map((_, i) => <td key={i} className="cell" aria-label="blank" />)}</tr></tbody>
+      </table>
+    </figure>
+  );
+}
+
+export function Notebook({ session }: { session: Session }) {
+  return (
+    <article className="page">
+      <div className="working">
+        <p className="question">{maths(session.problem.question_expression)}</p>
+        <ol>
+          {session.checks.map((c) => (
+            <li key={c.step_number} className={c.status}>
+              <span className="mark" aria-hidden>{MARK[c.status]}</span>
+              <span className="line">{maths(c.expression)}</span>
+              <span className="note">{c.note}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <ol className="talk" aria-live="polite" aria-label="Conversation">
+        {session.messages.map((m, i) => (
+          <li key={i} className={m.role}>
+            <span className="who">{m.role === "tutor" ? "Tutor" : m.source === "simulated" ? "Student (simulated)" : "You"}</span>
+            <p>{maths(m.text)}</p>
+            {m.area_model && <AreaModel model={m.area_model} />}
+          </li>
+        ))}
+      </ol>
+    </article>
+  );
+}
