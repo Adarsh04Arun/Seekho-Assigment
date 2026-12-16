@@ -3,6 +3,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from . import llm
 from .diagnosis.skill_map import SCENARIOS, SKILLS
 from .extraction.image_parser import extract, image_type
+from .general import NotSupported
 from .mathematics.parser import UnsupportedMath
 from .schemas import DiagnoseRequest, ExtractedProblem, RespondRequest, Session
 from .session import respond, start, start_scenario
@@ -52,14 +53,23 @@ def diagnose(request: DiagnoseRequest):
     try:
         return start(request.problem)
     except UnsupportedMath as error:
-        raise HTTPException(422, f"The question can't be checked: {error}. "
-                            "Use one equation or expression with a single variable.") from error
+        raise HTTPException(422, f"The question can't be checked: {error}. Without an AI key, this server checks only "
+                            "equations and expressions with a single variable.") from error
+    except NotSupported as error:
+        raise HTTPException(422, "This doesn't look like a Class 10 maths question. Check the question and try "
+                            "again.") from error
+    except llm.LLMUnavailable as error:
+        raise HTTPException(503, f"{error} This question needs the AI checker.") from error
+    except (KeyError, TypeError, ValueError) as error:
+        raise HTTPException(503, "The AI checker gave an unusable answer. Try again.") from error
 
 
 @app.post("/api/respond", response_model=Session)
 def reply(request: RespondRequest):
     try:
         return respond(request.session, request.reply)
+    except llm.LLMUnavailable as error:
+        raise HTTPException(503, f"{error} Your reply was not lost, so you can send it again.") from error
     except (ValueError, KeyError, IndexError, StopIteration) as error:
         # The session comes from the client, so it may have been altered or be out of date.
         raise HTTPException(409, "This session can't continue. Start again with your question.") from error

@@ -1,25 +1,221 @@
 {
-  "skills": {
-    "S1": {"name": "Multiplication and division facts", "prerequisite": null, "prior": 0.75},
-    "S2": {"name": "Distributive property", "prerequisite": "S1", "prior": 0.5},
-    "S3": {"name": "Adding and subtracting terms", "prerequisite": "S1", "prior": 0.6},
-    "S4": {"name": "Sign operations", "prerequisite": "S3", "prior": 0.5},
-    "S5": {"name": "Keeping equations balanced", "prerequisite": "S3", "prior": 0.5},
-    "S6": {"name": "Simplifying expressions", "prerequisite": "S3", "prior": 0.5}
+ "skills": {
+  "S1": {
+   "name": "Multiplication and division facts",
+   "prerequisite": null,
+   "prior": 0.75
   },
-  "items": [
-    {"id": "T-S1-1", "target": "S1", "expression": "7x = 56", "skills": ["S1", "S5"]},
-    {"id": "T-S1-2", "target": "S1", "expression": "6x = 54", "skills": ["S1", "S5"]},
-    {"id": "T-S2-1", "target": "S2", "expression": "3(x + 4) = 27", "skills": ["S1", "S2"]},
-    {"id": "T-S2-2", "target": "S2", "expression": "5(x - 2) = 15", "skills": ["S1", "S2"]},
-    {"id": "T-S2-3", "target": "S2", "expression": "4(2x + 1) = 28", "skills": ["S1", "S2"]},
-    {"id": "T-S3-1", "target": "S3", "expression": "3x + 5 + 2x = 20", "skills": ["S3"]},
-    {"id": "T-S3-2", "target": "S3", "expression": "7x - 2 - 3x = 14", "skills": ["S3"]},
-    {"id": "T-S4-1", "target": "S4", "expression": "10 - (x + 3) = 2", "skills": ["S3", "S4"]},
-    {"id": "T-S4-2", "target": "S4", "expression": "8 - 2(x - 1) = 4", "skills": ["S2", "S4"]},
-    {"id": "T-S5-1", "target": "S5", "expression": "5x - 3 = 12", "skills": ["S3", "S5"]},
-    {"id": "T-S5-2", "target": "S5", "expression": "4x + 1 = 2x + 9", "skills": ["S3", "S5"]},
-    {"id": "T-S6-1", "target": "S6", "expression": "(x + 3)^2", "skills": ["S2", "S6"]},
-    {"id": "T-S6-2", "target": "S6", "expression": "(x - 5)^2", "skills": ["S2", "S6"]}
-  ]
+  "S2": {
+   "name": "Distributive property",
+   "prerequisite": "S1",
+   "prior": 0.5
+  },
+  "S3": {
+   "name": "Adding and subtracting terms",
+   "prerequisite": "S1",
+   "prior": 0.6
+  },
+  "S4": {
+   "name": "Sign operations",
+   "prerequisite": "S3",
+   "prior": 0.5
+  },
+  "S5": {
+   "name": "Keeping equations balanced",
+   "prerequisite": "S3",
+   "prior": 0.5
+  },
+  "S6": {
+   "name": "Simplifying expressions",
+   "prerequisite": "S3",
+   "prior": 0.5
+  },
+  "C1": {
+   "name": "Real numbers",
+   "prerequisite": "S1",
+   "prior": 0.5
+  },
+  "C2": {
+   "name": "Polynomials",
+   "prerequisite": "S6",
+   "prior": 0.5
+  },
+  "C3": {
+   "name": "Pairs of linear equations",
+   "prerequisite": "S5",
+   "prior": 0.5
+  },
+  "C4": {
+   "name": "Quadratic equations",
+   "prerequisite": "S6",
+   "prior": 0.5
+  },
+  "C5": {
+   "name": "Arithmetic progressions",
+   "prerequisite": "S3",
+   "prior": 0.5
+  },
+  "C6": {
+   "name": "Similar triangles",
+   "prerequisite": "S1",
+   "prior": 0.5
+  },
+  "C7": {
+   "name": "Coordinate geometry",
+   "prerequisite": "S3",
+   "prior": 0.5
+  },
+  "C8": {
+   "name": "Trigonometric ratios and identities",
+   "prerequisite": "S1",
+   "prior": 0.5
+  },
+  "C9": {
+   "name": "Heights and distances",
+   "prerequisite": "C8",
+   "prior": 0.5
+  },
+  "C10": {
+   "name": "Tangents to a circle",
+   "prerequisite": "C6",
+   "prior": 0.5
+  },
+  "C11": {
+   "name": "Areas of sectors and segments",
+   "prerequisite": "S1",
+   "prior": 0.5
+  },
+  "C12": {
+   "name": "Surface areas and volumes",
+   "prerequisite": "S1",
+   "prior": 0.5
+  },
+  "C13": {
+   "name": "Statistics",
+   "prerequisite": "S1",
+   "prior": 0.5
+  },
+  "C14": {
+   "name": "Probability",
+   "prerequisite": "S1",
+   "prior": 0.5
+  }
+ },
+ "items": [
+  {
+   "id": "T-S1-1",
+   "target": "S1",
+   "expression": "7x = 56",
+   "skills": [
+    "S1",
+    "S5"
+   ]
+  },
+  {
+   "id": "T-S1-2",
+   "target": "S1",
+   "expression": "6x = 54",
+   "skills": [
+    "S1",
+    "S5"
+   ]
+  },
+  {
+   "id": "T-S2-1",
+   "target": "S2",
+   "expression": "3(x + 4) = 27",
+   "skills": [
+    "S1",
+    "S2"
+   ]
+  },
+  {
+   "id": "T-S2-2",
+   "target": "S2",
+   "expression": "5(x - 2) = 15",
+   "skills": [
+    "S1",
+    "S2"
+   ]
+  },
+  {
+   "id": "T-S2-3",
+   "target": "S2",
+   "expression": "4(2x + 1) = 28",
+   "skills": [
+    "S1",
+    "S2"
+   ]
+  },
+  {
+   "id": "T-S3-1",
+   "target": "S3",
+   "expression": "3x + 5 + 2x = 20",
+   "skills": [
+    "S3"
+   ]
+  },
+  {
+   "id": "T-S3-2",
+   "target": "S3",
+   "expression": "7x - 2 - 3x = 14",
+   "skills": [
+    "S3"
+   ]
+  },
+  {
+   "id": "T-S4-1",
+   "target": "S4",
+   "expression": "10 - (x + 3) = 2",
+   "skills": [
+    "S3",
+    "S4"
+   ]
+  },
+  {
+   "id": "T-S4-2",
+   "target": "S4",
+   "expression": "8 - 2(x - 1) = 4",
+   "skills": [
+    "S2",
+    "S4"
+   ]
+  },
+  {
+   "id": "T-S5-1",
+   "target": "S5",
+   "expression": "5x - 3 = 12",
+   "skills": [
+    "S3",
+    "S5"
+   ]
+  },
+  {
+   "id": "T-S5-2",
+   "target": "S5",
+   "expression": "4x + 1 = 2x + 9",
+   "skills": [
+    "S3",
+    "S5"
+   ]
+  },
+  {
+   "id": "T-S6-1",
+   "target": "S6",
+   "expression": "(x + 3)^2",
+   "skills": [
+    "S2",
+    "S6"
+   ]
+  },
+  {
+   "id": "T-S6-2",
+   "target": "S6",
+   "expression": "(x - 5)^2",
+   "skills": [
+    "S2",
+    "S6"
+   ]
+  }
+ ]
 }

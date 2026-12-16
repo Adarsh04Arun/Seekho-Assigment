@@ -22,7 +22,8 @@ def choose_intervention(state: StudentState, diagnosis: ErrorDiagnosis) -> Tutor
             return act("socratic_question", "The cause is uncertain, so ask before explaining.")
         if diagnosis.error_category == "arithmetic":
             return act("small_hint", "This looks like a slip, so a light nudge should be enough.")
-        if diagnosis.rule == "incomplete":
+        if diagnosis.rule == "incomplete" or (
+                diagnosis.rule == "general" and diagnosis.error_category == "incomplete_reasoning"):
             return act("small_hint", "The working is correct so far and only needs finishing.")
         return act("socratic_question", "First sign of this error, so ask a question that tests the idea.")
 

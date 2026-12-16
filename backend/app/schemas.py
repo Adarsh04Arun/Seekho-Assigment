@@ -6,7 +6,9 @@ Category = Literal["arithmetic", "sign", "procedural", "conceptual", "question_i
                    "incomplete_reasoning", "unknown", "none"]
 Action = Literal["small_hint", "socratic_question", "visual_explanation", "analogous_example",
                  "prerequisite_review", "independent_practice", "human_support"]
-SkillId = Literal["S1", "S2", "S3", "S4", "S5", "S6"]
+# S1 to S6 are algebra skills with exact checks. C1 to C14 are the chapters of the Class 10 book.
+SkillId = Literal["S1", "S2", "S3", "S4", "S5", "S6", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9",
+                  "C10", "C11", "C12", "C13", "C14"]
 Probability = float
 
 
@@ -17,8 +19,8 @@ class MathStep(BaseModel):
 
 
 class ExtractedProblem(BaseModel):
-    question_text: str = Field(default="", max_length=1000)
-    question_expression: str = Field(max_length=200)
+    question_text: str = Field(default="", max_length=1500)
+    question_expression: str = Field(default="", max_length=1500)
     student_steps: list[MathStep] = Field(max_length=20)
     extraction_confidence: float = Field(default=1.0, ge=0, le=1)
     needs_student_confirmation: bool = False
@@ -108,13 +110,31 @@ class StateChange(BaseModel):
     after: dict[SkillId, Probability]
 
 
+class AnswerKey(BaseModel):
+    """What the AI checker worked out. Used to judge replies and to block hints that reveal it.
+
+    It travels with the session, so a determined student could find it in the
+    browser's developer tools. The page never shows it.
+    """
+
+    chapter: int = Field(ge=1, le=14)
+    mistake: str = Field(default="", max_length=600)
+    idea: str = Field(default="", max_length=600)
+    corrected_line: str = Field(default="", max_length=400)
+    final_answer: str = Field(default="", max_length=400)
+    values: dict[str, float] = Field(default_factory=dict, max_length=12)
+    values_solved_by_code: bool = False
+
+
 class Session(BaseModel):
     """Everything the tutor knows. The client keeps it; the server stores nothing."""
 
     scenario_id: str | None = Field(default=None, max_length=40)
+    mode: Literal["algebra", "general"] = "algebra"
+    key: AnswerKey | None = None
     problem: ExtractedProblem
-    current_question: str = Field(max_length=200)
-    working_line: str = Field(max_length=200)
+    current_question: str = Field(max_length=1500)
+    working_line: str = Field(max_length=1500)
     phase: Literal["tutoring", "transfer", "complete", "unsupported", "handed_over"]
     checks: list[StepCheck] = Field(max_length=20)
     diagnosis: ErrorDiagnosis

@@ -44,6 +44,7 @@ def tokens(text: str) -> list[str]:
 @cache
 def passages() -> list[dict]:
     notes = json.loads((DATA / "notes.json").read_text(encoding="utf-8"))
+    notes += json.loads((DATA / "chapter_notes.json").read_text(encoding="utf-8"))
     found = [{**n, "place": NOTES_PLACE} for n in notes]
     if private_index().exists():
         found += json.loads(private_index().read_text(encoding="utf-8"))
@@ -65,6 +66,24 @@ def _score(query: set[str], passage: dict, average: float) -> float:
                for t in query if (f := passage["terms"][t]))
 
 
+def _rank(query: set[str], candidates: list[dict], limit: int) -> list[dict]:
+    everything = passages()
+    average = sum(sum(p["terms"].values()) for p in everything) / len(everything)
+    return sorted(candidates, key=lambda p: _score(query, p, average), reverse=True)[:limit]
+
+
+def search_text(text: str, chapter: int | None = None, limit: int = 2, textbook: int = 0) -> list[dict]:
+    """Chapter notes for free text, plus textbook passages from the same chapter if indexed."""
+    query = set(tokens(text))
+    own = [p for p in passages() if p["place"] == NOTES_PLACE and p.get("chapter") and chapter in (None, p["chapter"])
+           and (chapter or query & p["terms"].keys())]
+    found = _rank(query, own, limit)
+    if chapter and textbook:
+        found += _rank(query, [p for p in passages() if p["place"] != NOTES_PLACE and p.get("chapter") == chapter
+                               and len(query & p["terms"].keys()) >= 3], textbook)
+    return found
+
+
 def _is_quadratic(line: str) -> bool:
     try:
         parsed = parse_line(line)
@@ -80,16 +99,11 @@ def _is_quadratic(line: str) -> bool:
 def search(rule: str, skill: str, line: str, notes: int = 2) -> list[dict]:
     """Up to `notes` teaching notes, plus one textbook passage when the topic fits."""
     everything = passages()
-    average = sum(sum(p["terms"].values()) for p in everything) / len(everything)
-
-    def best(query, candidates, limit):
-        return sorted(candidates, key=lambda p: _score(query, p, average), reverse=True)[:limit]
-
     info = MISCONCEPTIONS[rule]
     query = set(tokens(f"{info['title']} {info['explanation']} {SKILLS[skill]['name']}"))
-    found = best(query, [p for p in everything if rule in p.get("rules", ())], notes)
+    found = _rank(query, [p for p in everything if rule in p.get("rules", ())], notes)
     if rule in QUADRATIC_TOPICS and _is_quadratic(line):
         topic = set(tokens(QUADRATIC_TOPICS[rule]))
-        found += best(topic, [p for p in everything if p["place"] != NOTES_PLACE
+        found += _rank(topic, [p for p in everything if p["place"] != NOTES_PLACE
                               and len(topic & p["terms"].keys()) >= MIN_TOPIC_SHARE * len(topic)], 1)
     return found

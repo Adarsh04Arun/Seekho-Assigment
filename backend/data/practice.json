@@ -1,0 +1,198 @@
+[
+ {
+  "id": "P1-1",
+  "target": "C1",
+  "question": "Find the HCF of 84 and 120 by prime factorisation.",
+  "answer": "12",
+  "check": "2^2 * 3 = 12"
+ },
+ {
+  "id": "P1-2",
+  "target": "C1",
+  "question": "Two bells ring every 18 and 24 minutes. They ring together now. After how many minutes will they next ring together?",
+  "answer": "72",
+  "check": "2^3 * 3^2 = 72"
+ },
+ {
+  "id": "P2-1",
+  "target": "C2",
+  "question": "Find the zeroes of x^2 - 7x + 10.",
+  "answer": "2 and 5",
+  "check": "2*5 = 10"
+ },
+ {
+  "id": "P2-2",
+  "target": "C2",
+  "question": "The zeroes of x^2 - 9x + k are 4 and 5. Find k.",
+  "answer": "20",
+  "check": "4*5 = 20"
+ },
+ {
+  "id": "P3-1",
+  "target": "C3",
+  "question": "Solve x + y = 11 and x - y = 3.",
+  "answer": "x = 7, y = 4",
+  "check": "7 - 4 = 3"
+ },
+ {
+  "id": "P3-2",
+  "target": "C3",
+  "question": "Solve 2x + y = 13 and x + y = 8.",
+  "answer": "x = 5, y = 3",
+  "check": "2*5 + 3 = 13"
+ },
+ {
+  "id": "P4-1",
+  "target": "C4",
+  "question": "Solve x^2 - 8x + 15 = 0.",
+  "answer": "x = 3 or x = 5",
+  "check": "3^2 - 8*3 + 15 = 5 - 5"
+ },
+ {
+  "id": "P4-2",
+  "target": "C4",
+  "question": "Find the discriminant of 2x^2 - 5x + 1 = 0 and say what kind of roots it has.",
+  "answer": "17, two distinct real roots",
+  "check": "25 - 4*2*1 = 17"
+ },
+ {
+  "id": "P5-1",
+  "target": "C5",
+  "question": "Find the 15th term of the AP 4, 9, 14, ...",
+  "answer": "74",
+  "check": "4 + 14*5 = 74"
+ },
+ {
+  "id": "P5-2",
+  "target": "C5",
+  "question": "Find the sum of the first 12 terms of the AP 3, 7, 11, ...",
+  "answer": "300",
+  "check": "12/2 * (2*3 + 11*4) = 300"
+ },
+ {
+  "id": "P6-1",
+  "target": "C6",
+  "question": "In triangle ABC, DE is parallel to BC with D on AB and E on AC. AD = 4 cm, DB = 6 cm and AE = 6 cm. Find EC.",
+  "answer": "9 cm",
+  "check": "4/6 = 6/9"
+ },
+ {
+  "id": "P6-2",
+  "target": "C6",
+  "question": "Triangles PQR and XYZ are similar with PQ matching XY and QR matching YZ. PQ = 5 cm, XY = 8 cm and QR = 10 cm. Find YZ.",
+  "answer": "16 cm",
+  "check": "5/8 = 10/16"
+ },
+ {
+  "id": "P7-1",
+  "target": "C7",
+  "question": "Find the distance between (1, 2) and (7, 10).",
+  "answer": "10",
+  "check": "sqrt((7-1)^2 + (10-2)^2) = 10"
+ },
+ {
+  "id": "P7-2",
+  "target": "C7",
+  "question": "Find the point that divides the line from (2, 3) to (8, 9) in the ratio 1:2.",
+  "answer": "(4, 5)",
+  "check": "(1*8 + 2*2)/(1+2) = 4"
+ },
+ {
+  "id": "P8-1",
+  "target": "C8",
+  "question": "Work out 2 sin 30° + tan 45°.",
+  "answer": "2",
+  "check": "2*sin 30° + tan 45° = 2"
+ },
+ {
+  "id": "P8-2",
+  "target": "C8",
+  "question": "In a right triangle, sin A = 3/5 and A is acute. Find cos A.",
+  "answer": "4/5",
+  "check": "(3/5)^2 + (4/5)^2 = 1"
+ },
+ {
+  "id": "P9-1",
+  "target": "C9",
+  "question": "From a point 20 m from the foot of a tower, the angle of elevation of the top is 45°. Find the height of the tower.",
+  "answer": "20 m",
+  "check": "20 * tan 45° = 20"
+ },
+ {
+  "id": "P9-2",
+  "target": "C9",
+  "question": "A ladder makes an angle of 60° with the ground and its foot is 3 m from the wall. Find the length of the ladder.",
+  "answer": "6 m",
+  "check": "3 / cos 60° = 6"
+ },
+ {
+  "id": "P10-1",
+  "target": "C10",
+  "question": "A point is 13 cm from the centre of a circle of radius 5 cm. Find the length of the tangent from the point.",
+  "answer": "12 cm",
+  "check": "sqrt(13^2 - 5^2) = 12"
+ },
+ {
+  "id": "P10-2",
+  "target": "C10",
+  "question": "Two tangents from a point P touch a circle with centre O at A and B. Angle AOB is 110°. Find angle APB.",
+  "answer": "70°",
+  "check": "180 - 110 = 70"
+ },
+ {
+  "id": "P11-1",
+  "target": "C11",
+  "question": "Find the area of a sector of angle 90° in a circle of radius 14 cm. Use π = 22/7.",
+  "answer": "154 cm²",
+  "check": "90/360 * 22/7 * 14^2 = 154"
+ },
+ {
+  "id": "P11-2",
+  "target": "C11",
+  "question": "Find the length of the arc of a 60° sector in a circle of radius 21 cm. Use π = 22/7.",
+  "answer": "22 cm",
+  "check": "60/360 * 2 * 22/7 * 21 = 22"
+ },
+ {
+  "id": "P12-1",
+  "target": "C12",
+  "question": "A solid is a cylinder with a hemisphere on top, both of radius 3 cm. The cylinder is 10 cm tall. Find the volume in terms of π.",
+  "answer": "108π cm³",
+  "check": "3^2*10 + 2/3*3^3 = 108"
+ },
+ {
+  "id": "P12-2",
+  "target": "C12",
+  "question": "Find the volume of a cone of radius 7 cm and height 12 cm. Use π = 22/7.",
+  "answer": "616 cm³",
+  "check": "1/3 * 22/7 * 7^2 * 12 = 616"
+ },
+ {
+  "id": "P13-1",
+  "target": "C13",
+  "question": "The classes 0-10, 10-20 and 20-30 have frequencies 5, 8 and 7. Find the mean.",
+  "answer": "16",
+  "check": "(5*5 + 8*15 + 7*25)/(5+8+7) = 16"
+ },
+ {
+  "id": "P13-2",
+  "target": "C13",
+  "question": "The modal class is 20-30 with frequency 12. The classes before and after have frequencies 8 and 6. Find the mode.",
+  "answer": "24",
+  "check": "20 + (12-8)/(2*12-8-6)*10 = 24"
+ },
+ {
+  "id": "P14-1",
+  "target": "C14",
+  "question": "A card is drawn from a well-shuffled pack of 52. Find the probability that it is a king or a queen.",
+  "answer": "2/13",
+  "check": "8/52 = 2/13"
+ },
+ {
+  "id": "P14-2",
+  "target": "C14",
+  "question": "Two dice are thrown together. Find the probability that the sum is 7.",
+  "answer": "1/6",
+  "check": "6/36 = 1/6"
+ }
+]

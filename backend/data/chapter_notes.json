@@ -1,0 +1,230 @@
+[
+ {
+  "id": "ch1-1",
+  "chapter": 1,
+  "title": "HCF and LCM from prime factors",
+  "text": "For the HCF take each shared prime with its smallest power. For the LCM take every prime that appears with its largest power. Students often swap the two. A quick check for two numbers is that HCF times LCM equals the product of the numbers.",
+  "checks": [
+   "2 * 36 = 4 * 18"
+  ]
+ },
+ {
+  "id": "ch1-2",
+  "chapter": 1,
+  "title": "How an irrationality proof works",
+  "text": "Assume the number is a fraction in lowest terms, then show that the top and bottom share a factor. That contradicts the assumption. Common gaps are forgetting to say 'in lowest terms' and not explaining why p² being divisible by a prime means p is too.",
+  "checks": []
+ },
+ {
+  "id": "ch2-1",
+  "chapter": 2,
+  "title": "Zeroes and coefficients",
+  "text": "For ax² + bx + c the sum of the zeroes is −b/a and the product is c/a. The usual slip is losing the minus sign in the sum or forgetting to divide by a. Check by adding and multiplying the zeroes directly.",
+  "checks": []
+ },
+ {
+  "id": "ch2-2",
+  "chapter": 2,
+  "title": "What a zero means",
+  "text": "A zero is a value that makes the polynomial equal to 0. On a graph it is where the curve meets the x-axis. Factors give zeroes with the opposite sign: the factor x − 4 gives 4.",
+  "checks": []
+ },
+ {
+  "id": "ch3-1",
+  "chapter": 3,
+  "title": "Substitution without losing brackets",
+  "text": "When one variable is replaced by an expression, put the expression in brackets. The number in front then multiplies every term in it. Forgetting the bracket is the most common error in this method.",
+  "checks": []
+ },
+ {
+  "id": "ch3-2",
+  "chapter": 3,
+  "title": "Elimination: add or subtract",
+  "text": "Make the coefficients of one variable match in size. Subtract the equations if the signs are the same, and add them if the signs differ. When subtracting, change every sign in the second equation, including the one on the right.",
+  "checks": []
+ },
+ {
+  "id": "ch3-3",
+  "chapter": 3,
+  "title": "Checking a pair of values",
+  "text": "A solution must fit both equations, so test it in both. Students often check only the equation they used last, which always works.",
+  "checks": []
+ },
+ {
+  "id": "ch4-1",
+  "chapter": 4,
+  "title": "Factorising by splitting the middle term",
+  "text": "Look for two numbers whose product is a × c and whose sum is b. Then group in pairs. Check signs by multiplying back out. Each factor is then set equal to zero, giving up to two roots.",
+  "checks": []
+ },
+ {
+  "id": "ch4-2",
+  "chapter": 4,
+  "title": "Using the quadratic formula",
+  "text": "Write the equation with 0 on one side first and list a, b and c with their signs. The whole of −b ± √(b² − 4ac) is divided by 2a, not only the root. If b is negative, then −b is positive and b² is still positive.",
+  "checks": [
+   "(-5)^2 - 4*2*3 = 1"
+  ]
+ },
+ {
+  "id": "ch4-3",
+  "chapter": 4,
+  "title": "What the discriminant says",
+  "text": "b² − 4ac greater than 0 means two different real roots, equal to 0 means two equal roots, and less than 0 means no real roots.",
+  "checks": []
+ },
+ {
+  "id": "ch5-1",
+  "chapter": 5,
+  "title": "Why it is n minus 1",
+  "text": "The first term has no steps added, the second has one step, so the nth term has n − 1 steps: a + (n − 1)d. Using n steps goes one term too far. Let the student write out the first few terms to see it.",
+  "checks": [
+   "6 + (4-1)*3 = 15"
+  ]
+ },
+ {
+  "id": "ch5-2",
+  "chapter": 5,
+  "title": "Term or sum",
+  "text": "aₙ is one term and Sₙ is the total of the first n terms. Words such as 'total' and 'altogether' ask for the sum. The common difference is a later term minus the one before it, so it can be negative.",
+  "checks": []
+ },
+ {
+  "id": "ch6-1",
+  "chapter": 6,
+  "title": "Matching sides in similar triangles",
+  "text": "Write the triangles so that equal angles are in the same order, then pair the sides from that order. Most errors come from pairing sides that are not opposite equal angles.",
+  "checks": []
+ },
+ {
+  "id": "ch6-2",
+  "chapter": 6,
+  "title": "Basic proportionality",
+  "text": "A line parallel to one side divides the other two sides in the same ratio: AD/DB = AE/EC. Mixing a part with the whole, such as AD/AB = AE/EC, is a common mistake.",
+  "checks": [
+   "2/4 = 3/6"
+  ]
+ },
+ {
+  "id": "ch7-1",
+  "chapter": 7,
+  "title": "Distance formula",
+  "text": "The distance is the hypotenuse of a right triangle whose sides are the difference in x and the difference in y. Square each difference, add, then take the root. A squared difference is never negative.",
+  "checks": [
+   "sqrt((-3)^2 + 4^2) = 5"
+  ]
+ },
+ {
+  "id": "ch7-2",
+  "chapter": 7,
+  "title": "Section formula",
+  "text": "For the ratio m₁ : m₂, the first number multiplies the second point and the second number multiplies the first point. Swapping them is the usual error. The midpoint is the case 1 : 1.",
+  "checks": []
+ },
+ {
+  "id": "ch8-1",
+  "chapter": 8,
+  "title": "Choosing the ratio",
+  "text": "Name the sides from the angle being used: opposite, adjacent, hypotenuse. They change when the angle changes. sin A is a single number, not sin times A, so it cannot be split or cancelled.",
+  "checks": []
+ },
+ {
+  "id": "ch8-2",
+  "chapter": 8,
+  "title": "Proving an identity",
+  "text": "Work on one side only, usually the more complicated one, and change it step by step into the other. Writing everything in sin and cos often helps. Do not move terms across as if it were already known to be true.",
+  "checks": []
+ },
+ {
+  "id": "ch9-1",
+  "chapter": 9,
+  "title": "Drawing the height and distance triangle",
+  "text": "Draw the figure first. The angle of elevation is measured up from the horizontal at the observer's eye. The angle of depression is measured down from the horizontal at the top, and equals the angle at the bottom.",
+  "checks": []
+ },
+ {
+  "id": "ch9-2",
+  "chapter": 9,
+  "title": "Which ratio to use",
+  "text": "Height and ground distance use tan. A string, ladder or line of sight is the hypotenuse, so it uses sin or cos. Add the observer's height if the eye is above the ground.",
+  "checks": []
+ },
+ {
+  "id": "ch10-1",
+  "chapter": 10,
+  "title": "Radius meets tangent",
+  "text": "A radius drawn to the point of contact is perpendicular to the tangent. The right angle is at the point of contact, so the line from the centre to the outside point is the hypotenuse.",
+  "checks": [
+   "sqrt(10^2 - 6^2) = 8"
+  ]
+ },
+ {
+  "id": "ch10-2",
+  "chapter": 10,
+  "title": "Two tangents from one point",
+  "text": "The two tangents from an outside point are equal in length. The angle between them and the angle between the two radii add up to 180°.",
+  "checks": []
+ },
+ {
+  "id": "ch11-1",
+  "chapter": 11,
+  "title": "Sector as a share of the circle",
+  "text": "A sector is θ/360 of the circle, so its area is that share of πr² and its arc is that share of 2πr. Mixing the two formulas is common. Checking the units helps: area is in square units.",
+  "checks": []
+ },
+ {
+  "id": "ch11-2",
+  "chapter": 11,
+  "title": "Segment is not sector",
+  "text": "A segment is the region between a chord and its arc. Find it by taking the triangle away from the sector.",
+  "checks": []
+ },
+ {
+  "id": "ch12-1",
+  "chapter": 12,
+  "title": "Surface area of joined solids",
+  "text": "Count only faces that can be touched. Where two solids join, the joined faces are hidden. Adding the total surface areas counts them by mistake.",
+  "checks": []
+ },
+ {
+  "id": "ch12-2",
+  "chapter": 12,
+  "title": "Volume of joined solids",
+  "text": "Volumes simply add or subtract. Check that the height used is the height of that part, not of the whole solid. A cone's slant height is for its surface area, and its vertical height is for its volume.",
+  "checks": []
+ },
+ {
+  "id": "ch13-1",
+  "chapter": 13,
+  "title": "Mean of grouped data",
+  "text": "Use the midpoint of each class, multiply by its frequency, add, then divide by the total frequency. Dividing by the number of classes is the usual mistake.",
+  "checks": [
+   "(2*5 + 3*15)/(2+3) = 11"
+  ]
+ },
+ {
+  "id": "ch13-2",
+  "chapter": 13,
+  "title": "Median and mode of grouped data",
+  "text": "For the median find n/2 and look for the first cumulative frequency that reaches it. The formula uses the cumulative frequency of the class before it. For the mode use the class with the highest frequency, and remember the answer is a value, not a frequency.",
+  "checks": []
+ },
+ {
+  "id": "ch14-1",
+  "chapter": 14,
+  "title": "Counting outcomes",
+  "text": "Probability is favourable outcomes divided by all equally likely outcomes. With two dice there are 36 ordered pairs, so (2, 5) and (5, 2) both count. Listing the outcomes prevents missed cases.",
+  "checks": [
+   "6*6 = 36"
+  ]
+ },
+ {
+  "id": "ch14-2",
+  "chapter": 14,
+  "title": "The opposite event",
+  "text": "P(not E) = 1 − P(E). A probability is always from 0 to 1, so a result outside that range shows an error. 'At least one' is often easier through the opposite event.",
+  "checks": [
+   "1 - 1/4 = 3/4"
+  ]
+ }
+]

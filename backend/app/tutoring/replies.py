@@ -85,7 +85,7 @@ def read_reply(reply: str, working_line: str, rule: str, tutor_message: str, use
             info = MISCONCEPTIONS.get(rule, MISCONCEPTIONS["unknown"])
             raw = llm.generate_json(SYSTEM, (
                 f"Line being worked on: {working_line}\nSuspected error: {info['explanation']}\n"
-                f"Tutor said: {tutor_message}\nStudent reply: <reply>{reply}</reply>"), SCHEMA, timeout=20)
+                f"Tutor said: {tutor_message}\nStudent reply: <reply>{reply}</reply>"), SCHEMA, timeout=20, wording=True)
             if raw.get("verdict") in ("understands", "confirms_error", "unclear"):
                 return ReplyReading(raw["verdict"], f"Said: {str(raw.get('evidence', ''))[:200]}",
                                     "language model")

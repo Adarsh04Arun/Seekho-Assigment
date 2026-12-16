@@ -14,6 +14,8 @@ services:
         sync: false
       - key: GROQ_MODEL
         value: openai/gpt-oss-120b
+      - key: GROQ_WORDING_MODEL
+        value: openai/gpt-oss-20b
       - key: GROQ_VISION_MODEL
         value: qwen/qwen3.8-27b
       - key: LLM_CALLS_PER_MINUTE

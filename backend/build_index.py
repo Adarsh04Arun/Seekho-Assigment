@@ -12,9 +12,11 @@ from pathlib import Path
 
 import pymupdf
 
-# Chapters that overlap with what the tutor can check.
-CHAPTERS = {"jemh102": "Polynomials", "jemh103": "Pair of Linear Equations in Two Variables",
-            "jemh104": "Quadratic Equations", "jemh105": "Arithmetic Progressions"}
+CHAPTERS = {f"jemh1{i:02}": title for i, title in enumerate([
+    "Real Numbers", "Polynomials", "Pair of Linear Equations in Two Variables", "Quadratic Equations",
+    "Arithmetic Progressions", "Triangles", "Coordinate Geometry", "Introduction to Trigonometry",
+    "Some Applications of Trigonometry", "Circles", "Areas Related to Circles", "Surface Areas and Volumes",
+    "Statistics", "Probability"], 1)}
 OUT = Path(__file__).parent / "data" / "private" / "ncert_index.json"
 WORDS = 130
 BROKEN = "\ufffd"  # marks maths that did not survive extraction
@@ -52,7 +54,7 @@ def chunks(pdf: Path, title: str):
         # A passage with wrong maths is worse than none, so broken ones are dropped.
         broken = BROKEN in text or re.search(r"[=,] \d+ \d+\b", text)
         if not broken and len(text.split()) >= 30 and sum(c.isalpha() for c in text) > 0.5 * len(text):
-            yield {"title": section, "place": f"NCERT Class 10 Maths, Chapter {number}, page {page}", "text": text}
+            yield {"title": section, "chapter": number, "place": f"NCERT Class 10 Maths, Chapter {number}, page {page}", "text": text}
 
     for page in pymupdf.open(pdf):
         lines = page_lines(page)

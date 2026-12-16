@@ -1,9 +1,13 @@
 """The tutoring loop: diagnose, choose, teach, read the reply, update, repeat."""
+import re
+
+from . import general, llm
 from .diagnosis.cognitive_model import new_state, observe
 from .diagnosis.misconception import diagnose
-from .diagnosis.skill_map import DEFAULT_PRIOR, ITEMS, SCENARIOS, transfer_item
+from .diagnosis.skill_map import DEFAULT_PRIOR, ITEMS, PRACTICE, SCENARIOS, transfer_item
+from .mathematics.parser import UnsupportedMath
 from .mathematics.verifier import verify
-from .schemas import (ExtractedProblem, InterventionRecord, MathStep, Message, Session, StateChange,
+from .schemas import (AnswerKey, ExtractedProblem, InterventionRecord, MathStep, Message, Session, StateChange,
                       TutoringAction)
 from .tutoring.policy import choose_intervention
 from .tutoring.replies import ReplyReading, read_reply
@@ -29,7 +33,8 @@ def _teach(session: Session, use_llm: bool, student_line: str | None = None) -> 
     else:
         session.state.hint_count += 1
     session.messages.append(tutor_message(action, session.diagnosis, session.current_question,
-                                          session.working_line, student_line, session.messages, use_llm))
+                                          session.working_line, student_line, session.messages, use_llm,
+                                          session.key))
 
 
 def _practise(session: Session, text: str, reason: str) -> None:
@@ -41,6 +46,8 @@ def _practise(session: Session, text: str, reason: str) -> None:
 
 
 def _offer_transfer(session: Session, opening: str, reason: str) -> None:
+    if session.mode == "general":
+        return _offer_chapter_question(session, opening, reason)
     item = transfer_item(session.state.current_concept or "S5", session.used_items, session.current_question)
     if item is None:
         session.phase = "complete"
@@ -55,15 +62,78 @@ def _offer_transfer(session: Session, opening: str, reason: str) -> None:
               "and show each line.", reason)
 
 
+def _offer_chapter_question(session: Session, opening: str, reason: str) -> None:
+    chapter = f"C{session.key.chapter}"
+    item = next((i for i in PRACTICE if i["target"] == chapter and i["id"] not in session.used_items), None)
+    if item is None:
+        session.phase = "complete"
+        _practise(session, f"{opening} You have used all the practice questions for this chapter.",
+                  "No unused question is left for this chapter.")
+        return
+    session.used_items.append(item["id"])
+    session.current_question = session.working_line = item["question"]
+    session.key = AnswerKey(chapter=session.key.chapter, final_answer=item["answer"])
+    session.phase = "transfer"
+    _practise(session, f"{opening} Now try a new one without a hint. {item['question']} Show each line.", reason)
+
+
 def start(problem: ExtractedProblem, prior: dict[str, float] | None = None,
           scenario_id: str | None = None) -> Session:
-    """Raises UnsupportedMath if the question cannot be read."""
+    """Use the exact algebra checker when it can read the work, and the general one otherwise."""
+    problem = problem.model_copy(deep=True)
+    source = problem.question_expression or problem.question_text
+    expression = re.sub(r"^\s*(solve|simplify|expand)\b( for [a-z])?[\s:]*", "", source, flags=re.I).strip(" .")
+    exact: UnsupportedMath | None = None
+    try:
+        result = verify(expression, problem.student_steps)
+    except UnsupportedMath as error:
+        exact = error
+    else:
+        first_unread = next((c.step_number for c in result.checks if c.status == "unread"), None)
+        settled = result.first_invalid and (not first_unread or result.first_invalid < first_unread)
+        if first_unread is None or settled or not llm.configured():
+            problem.question_expression = expression
+            return _start_algebra(problem, prior, scenario_id)
+    if not llm.configured():
+        raise exact
+    return _start_general(problem)
+
+
+def _start_general(problem: ExtractedProblem) -> Session:
+    key, checks, diagnosis = general.check(problem)
+    question = problem.question_text.strip() or problem.question_expression
+    chapter = f"C{key.chapter}"
+    wrong = next((c.expression for c in checks if c.status == "invalid"), None)
+    last = problem.student_steps[-1].expression if problem.student_steps else question
+    session = Session(
+        mode="general", key=key, problem=problem, current_question=question, working_line=wrong or last,
+        phase="tutoring", checks=checks, diagnosis=diagnosis, state=new_state(dict(DEFAULT_PRIOR)),
+        action=TutoringAction(action="socratic_question", reason="Starting", target_skill=chapter), messages=[])
+    session.state.current_concept = chapter
+    if diagnosis.rule == "none":
+        session.original_corrected = True
+        shown = len(checks) > 1
+        _observe(session, [chapter], True, 0.5 if shown else 0.25, "No error found in the working" if shown
+                 else "Correct answer with little working shown")
+        _offer_transfer(session, "I found no mistakes in your solution." if shown else
+                        "That answer looks right, but I can't see how you got it.",
+                        "No mistake was found, so check that the method carries over.")
+        return session
+    if diagnosis.error_category not in ("unknown", "incomplete_reasoning") and not diagnosis.requires_clarification:
+        _observe(session, diagnosis.affected_skills, False, diagnosis.confidence,
+                 f"Possible mistake on line {diagnosis.first_suspected_step}")
+    _teach(session, True)
+    return session
+
+
+def _start_algebra(problem: ExtractedProblem, prior: dict[str, float] | None = None,
+          scenario_id: str | None = None) -> Session:
     result = verify(problem.question_expression, problem.student_steps)
     diagnosis = diagnose(result)
     session = Session(
         scenario_id=scenario_id, problem=problem, current_question=problem.question_expression,
         working_line=result.before.text, phase="tutoring", checks=result.checks, diagnosis=diagnosis,
-        state=new_state(prior or dict(DEFAULT_PRIOR)),
+        state=new_state({**DEFAULT_PRIOR, **(prior or {})}),
         action=TutoringAction(action="socratic_question", reason="Starting", target_skill="S5"), messages=[])
 
     if diagnosis.rule == "none":
@@ -103,7 +173,10 @@ def respond(session: Session, reply: str) -> Session:
     simulated = session.scenario_id is not None  # demos never call the LLM, so they are repeatable
     last_tutor = next((m.text for m in reversed(session.messages) if m.role == "tutor"), "")
     session.messages.append(Message(role="student", text=reply, source="simulated" if simulated else "student"))
-    reading = read_reply(reply, session.working_line, session.diagnosis.rule, last_tutor, not simulated)
+    if session.mode == "general":
+        reading = general.read_reply(session, reply, last_tutor)
+    else:
+        reading = read_reply(reply, session.working_line, session.diagnosis.rule, last_tutor, not simulated)
     if history := session.state.intervention_history:
         history[-1].outcome = f"{reading.evidence} ({reading.evaluator})"[:500]
 
@@ -115,7 +188,15 @@ def respond(session: Session, reply: str) -> Session:
 
 
 def _after_transfer(session: Session, reading: ReplyReading, use_llm: bool) -> None:
-    item = next(i for i in ITEMS if i["id"] == session.used_items[-1])
+    if session.mode == "general":
+        target = f"C{session.key.chapter}"
+        if reading.kind == "correct" and not reading.finished:
+            _practise(session, "That step is right. Carry on to the final answer.",
+                      "The new question is not finished yet.")
+            return
+        item = {"target": target, "skills": [target]}
+    else:
+        item = next(i for i in ITEMS if i["id"] == session.used_items[-1])
     if reading.kind == "correct":
         skills = item["skills"] if reading.finished else [item["target"]]
         _observe(session, skills, True, 1.0, f"New question, no hint: {reading.evidence}")
@@ -128,15 +209,22 @@ def _after_transfer(session: Session, reading: ReplyReading, use_llm: bool) -> N
         session.transfer_results.append(False)
         _wrong_line(session, reading, use_llm)
     else:
-        _practise(session, f"Show me your working for {session.working_line}. Even one line helps.",
+        _practise(session, f"Show me your working for this question: {session.working_line} Even one line helps.",
                   "The new question needs written working before it can be checked.")
+
+
+def reply_line(evidence: str) -> str:
+    """The student's own words from a reading, without the label added for display."""
+    return re.sub(r"^(Wrote|Said:) |, but the numbers don't agree$", "", evidence).strip("\"' ") or "your last line"
 
 
 def _wrong_line(session: Session, reading: ReplyReading, use_llm: bool) -> None:
     same = reading.diagnosis.rule == session.diagnosis.rule
     session.state.repeated_error_count = session.state.repeated_error_count + 1 if same else 0
     session.diagnosis = reading.diagnosis
-    if reading.diagnosis.rule != "unknown":
+    if session.mode == "general":
+        session.working_line = reply_line(reading.evidence)
+    if reading.diagnosis.error_category != "unknown":
         _observe(session, reading.diagnosis.affected_skills, False, reading.diagnosis.confidence, reading.evidence)
     session.phase = "tutoring"
     _teach(session, use_llm)
@@ -147,8 +235,10 @@ def _after_hint(session: Session, reading: ReplyReading, use_llm: bool) -> None:
     if reading.kind == "correct":
         _observe(session, skills, True, 1.0, f"After a hint: {reading.evidence}", hinted=True)
         session.state.repeated_error_count = 0
-        if rule == "incomplete" and not reading.finished:
-            session.working_line = reading.last_correct
+        unfinished = rule == "incomplete" or session.diagnosis.error_category == "incomplete_reasoning" and (
+            session.mode == "general")
+        if unfinished and not reading.finished:
+            session.working_line = reading.last_correct or reply_line(reading.evidence)
             _practise(session, f"Yes, {session.working_line} is correct. Keep going to the final answer.",
                       "The new line is correct and the solution still needs finishing.")
             return
@@ -161,10 +251,13 @@ def _after_hint(session: Session, reading: ReplyReading, use_llm: bool) -> None:
     elif reading.kind == "understands":
         session.explained_concept = True
         _observe(session, skills, True, 0.5, reading.evidence, hinted=True)
-        _practise(session, f"Good, use that idea. Rewrite the line that comes after {session.working_line}.",
+        _practise(session, "Good, use that idea. Now rewrite the line we were looking at."
+                  if session.mode == "general" else
+                  f"Good, use that idea. Rewrite the line that comes after {session.working_line}.",
                   "The explanation sounds right, so let the student apply it.")
     else:
-        if reading.kind == "confirms_error" and rule not in ("incomplete", "unknown"):
+        if reading.kind == "confirms_error" and rule not in ("incomplete", "unknown") and (
+                session.diagnosis.error_category not in ("incomplete_reasoning", "unknown") or rule == "lost_solution"):
             session.state.repeated_error_count += 1
             _observe(session, skills, False, 0.6, reading.evidence)
         # "I don't know" is not evidence of a misconception: change approach, keep the estimate.
