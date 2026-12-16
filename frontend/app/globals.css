@@ -99,6 +99,16 @@ summary { cursor: pointer; color: var(--ballpoint); font-weight: 500; }
 .reply, .entry { display: grid; gap: 10px; justify-items: start; }
 .reply { margin-top: 20px; }
 .entry { max-width: 620px; gap: 18px; }
+.entry.with-photos { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px; align-items: start; }
+.fields { display: grid; gap: 18px; justify-items: start; width: 100%; }
+.with-photos .fields { position: sticky; top: 16px; }
+.photo { display: grid; gap: 8px; width: 100%; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.tools .secondary { padding: 6px 14px; }
+.frame { position: relative; justify-self: start; overflow: hidden; line-height: 0; border: 2px solid #8fa1c2; }
+.frame canvas { display: block; max-width: 100%; max-height: 420px; }
+.frame i { position: absolute; border: 2px solid var(--margin); box-shadow: 0 0 0 9999px rgb(24 33 61 / 0.5); pointer-events: none; }
+.cropping { cursor: crosshair; touch-action: none; }
 label { font-weight: 700; }
 .entry label { display: grid; gap: 6px; width: 100%; }
 input:not([type="file"]), textarea { width: 100%; background: var(--paper); border: 2px solid #8fa1c2; border-radius: 4px; padding: 10px 12px; font-weight: 400; resize: vertical; }
@@ -109,8 +119,9 @@ fieldset { display: grid; gap: 14px; justify-items: start; width: 100%; margin: 
 legend { padding: 0; font-size: 1.25rem; font-weight: 700; }
 
 @media (max-width: 860px) {
-  .pair, .own { grid-template-columns: minmax(0, 1fr); }
+  .pair, .own, .entry.with-photos { grid-template-columns: minmax(0, 1fr); }
   .page { --edge: 36px; padding-left: calc(var(--edge) + 14px); padding-right: 12px; }
   .working .mark { left: -42px; }
+  .with-photos .fields { position: static; }
 }
 @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }

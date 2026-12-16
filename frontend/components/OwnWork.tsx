@@ -3,12 +3,14 @@
 import { useState, type FormEvent } from "react";
 import { diagnose, extract, message, respond, type Session, type Setup } from "@/lib/api";
 import { Notebook } from "./Notebook";
+import { Photo } from "./Photo";
 import { Reasoning } from "./Reasoning";
 
 export function OwnWork({ setup }: { setup: Setup }) {
   const [question, setQuestion] = useState("");
   const [working, setWorking] = useState("");
-  const [photos, setPhotos] = useState<{ question?: File; attempt?: File }>({});
+  const [photos, setPhotos] = useState<{ question?: Blob; attempt?: Blob }>({});
+  const [sideways, setSideways] = useState(false);
   const [unsure, setUnsure] = useState<string[]>();
   const [session, setSession] = useState<Session>();
   const [reply, setReply] = useState("");
@@ -27,6 +29,7 @@ export function OwnWork({ setup }: { setup: Setup }) {
     setQuestion(found.question_expression || found.question_text);
     setWorking(found.student_steps.map((s) => s.expression).join("\n"));
     setUnsure(found.ambiguities);
+    setSideways(found.photos_upright === false);
   });
 
   const check = (e: FormEvent) => {
@@ -70,21 +73,23 @@ export function OwnWork({ setup }: { setup: Setup }) {
   }
 
   return (
-    <form className="entry" onSubmit={check}>
+    <form className={setup.photo_reading ? "entry with-photos" : "entry"} onSubmit={check}>
       {setup.photo_reading ? (
         <fieldset>
           <legend>Add photos</legend>
           <p>The photos go to Groq, an AI service, to be read. Leave names and faces out of the picture.</p>
-          <label>Photo of the question<input type="file" accept="image/*" onChange={(e) => setPhotos({ ...photos, question: e.target.files?.[0] })} /></label>
-          <label>Photo of your working<input type="file" accept="image/*" onChange={(e) => setPhotos({ ...photos, attempt: e.target.files?.[0] })} /></label>
+          <Photo label="Photo of the question" onChange={(question) => setPhotos((p) => ({ ...p, question }))} />
+          <Photo label="Photo of your working" onChange={(attempt) => setPhotos((p) => ({ ...p, attempt }))} />
           <button type="button" className="secondary" onClick={readPhotos} disabled={!!busy || !photos.question || !photos.attempt}>
             {busy === "read" ? "Reading photos" : "Read photos"}
           </button>
         </fieldset>
-      ) : <p className="notice">Photo reading is not set up on this server. Type your working below.</p>}
+      ) : <p className="notice lead">Photo reading is not set up on this server. Type your working below.</p>}
+      <div className="fields">
       {unsure && (
         <div className="notice" role="status">
-          Compare the lines below with your paper and fix anything that was misread.
+          {sideways && <p><strong>A photo looks sideways, so this reading is probably wrong.</strong> Turn it upright and read it again.</p>}
+          Compare every line with your photo and fix anything that was misread.
           {unsure.length > 0 && <ul>{unsure.map((u) => <li key={u}>{u}</li>)}</ul>}
         </div>
       )}
@@ -104,6 +109,7 @@ export function OwnWork({ setup }: { setup: Setup }) {
       </p>
       {alert}
       <button className="primary" disabled={!!busy}>{busy === "check" ? "Checking each line" : "Check working"}</button>
+      </div>
     </form>
   );
 }

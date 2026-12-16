@@ -25,6 +25,7 @@ class ExtractedProblem(BaseModel):
     extraction_confidence: float = Field(default=1.0, ge=0, le=1)
     needs_student_confirmation: bool = False
     ambiguities: list[str] = Field(default_factory=list, max_length=20)
+    photos_upright: bool = True
 
 
 class StepCheck(BaseModel):

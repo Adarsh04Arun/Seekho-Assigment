@@ -68,6 +68,15 @@ def test_ambiguous_photos_ask_for_confirmation(monkeypatch, confidence, ambiguit
     assert send_photos().json()["needs_student_confirmation"] is confirm
 
 
+def test_sideways_photo_is_flagged_and_escapes_are_cleaned(monkeypatch):
+    use_llm(monkeypatch, {"photos_upright": False, "question_text": "Solve", "question_expression": "",
+                          "student_steps": [{"expression": "=> x \\u00d7 1/\\u221a2 = 3"}], "confidence": 0.95,
+                          "ambiguities": []})
+    found = send_photos().json()
+    assert found["needs_student_confirmation"] and not found["photos_upright"]
+    assert found["student_steps"][0]["expression"] == "x × 1/√2 = 3"
+
+
 def test_several_equations_in_a_photo_stay_with_the_instruction(monkeypatch):
     use_llm(monkeypatch, {"question_text": "Solve:", "question_expression": "x + y = 3\\nx - y = 1",
                           "student_steps": [{"expression": "2x = 4"}], "confidence": 0.95, "ambiguities": []})

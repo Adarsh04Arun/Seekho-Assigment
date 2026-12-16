@@ -9,6 +9,7 @@ export type Problem = {
   extraction_confidence: number;
   needs_student_confirmation: boolean;
   ambiguities: string[];
+  photos_upright?: boolean;
 };
 
 export type Message = {
@@ -79,26 +80,11 @@ export const getSetup = () => call<Setup>("setup");
 export const diagnose = (problem: Problem) => post<Session>("diagnose", { problem });
 export const respond = (session: Session, reply: string) => post<Session>("respond", { session, reply });
 
-export async function extract(question: File, attempt: File) {
+export async function extract(question: Blob, attempt: Blob) {
   const form = new FormData();
-  form.append("question", await shrink(question), "question.jpg");
-  form.append("attempt", await shrink(attempt), "attempt.jpg");
+  form.append("question", question, "question.jpg");
+  form.append("attempt", attempt, "attempt.jpg");
   return call<Problem>("extract", { method: "POST", body: form });
-}
-
-/** Phone photos are far larger than needed. Redrawing also drops location data. */
-async function shrink(file: File): Promise<Blob> {
-  const image = await createImageBitmap(file).catch(() => {
-    throw new Error(`${file.name} can't be opened as an image. Use a JPEG or PNG photo.`);
-  });
-  const scale = Math.min(1, 1800 / Math.max(image.width, image.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(image.width * scale);
-  canvas.height = Math.round(image.height * scale);
-  canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("That photo can't be prepared."))), "image/jpeg", 0.88),
-  );
 }
 
 export const maths = (text: string) =>
