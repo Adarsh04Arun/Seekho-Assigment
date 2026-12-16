@@ -21,6 +21,6 @@
   {"id": "C20", "note": "Unreadable working", "question": "2(x+3)=14", "steps": ["2x ? 3 ~ 14"], "step": null, "category": "unknown", "skill": null},
   {"id": "C21", "note": "Moves the variable term without changing its sign", "question": "5x+3=2x+9", "steps": ["7x+3=9"], "step": 1, "category": "sign", "skill": "S5"},
   {"id": "C22", "note": "Slip and a skipped line after a correct step", "question": "4(2x+1)=28", "steps": ["8x+4=28", "8x=25"], "step": 2, "category": "arithmetic", "skill": "S1"},
-  {"id": "C23", "note": "Multiplied instead of divided", "question": "x/3=6", "steps": ["x=2"], "step": 1, "category": "procedural", "skill": "S5"},
+  {"id": "C23", "note": "Divided instead of multiplying", "question": "x/3=6", "steps": ["x=2"], "step": 1, "category": "procedural", "skill": "S5"},
   {"id": "C24", "note": "Known gap: added the outside number instead of multiplying (3+5=8)", "question": "3(x+5)=30", "steps": ["3x+8=30"], "step": 1, "category": "conceptual", "skill": "S2"}
 ]

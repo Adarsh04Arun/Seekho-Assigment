@@ -86,6 +86,12 @@ def test_leaking_model_message_is_replaced(monkeypatch):
     assert message.source == "template" and "2x + 6" not in message.text
 
 
+def test_question_that_states_the_idea_is_replaced(monkeypatch):
+    # Written by the live model during testing.
+    use_llm(monkeypatch, {"message": "Remember, the 2 multiplies every term inside (x + 3). What do you get?"})
+    assert begin("2(x+3)=14", "2x+3=14").messages[0].source == "template"
+
+
 def test_good_model_message_is_used(monkeypatch):
     use_llm(monkeypatch, {"message": "What does the 2 outside the bracket do?"})
     assert begin("2(x+3)=14", "2x+3=14").messages[0].source == "llm"

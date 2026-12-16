@@ -53,7 +53,7 @@ An ordinary AI maths solver gives the right answer. That doesn't tell a student 
 | Teach | A built-in message, or one worded by a Groq text model. | `tutoring/tutor.py` |
 | Read reply | Maths is verified. Words are judged by the text model, or by simple word rules without a key. | `tutoring/replies.py` |
 
-The language model never decides whether maths is right or which strategy to use. Its messages are checked before they are shown. If one contains the answer or the corrected line, a built-in message replaces it.
+The language model never decides whether maths is right or which strategy to use. Its messages are checked before they are shown. If one contains the answer or the corrected line, or a question that states the idea it should draw out, a built-in message replaces it.
 
 The server stores nothing. The browser holds the session and sends it with each reply, so restarts on free hosting lose no data. Refreshing the page clears it.
 
@@ -85,16 +85,24 @@ The replies are scripted and the starting estimates are set by hand in `backend/
 
 ## Results
 
-On 24 hand-written cases, the rules found the first wrong line in 24 and the expected error category in 23. [All results](docs/evaluation-results.md) are listed case by case.
+On 24 hand-written cases, compared with a static LLM that gets the same question and working in one prompt:
 
-The same author wrote the rules and the cases, so this shows the rules behave as intended. It doesn't predict accuracy on real student work.
+| System | First wrong line | Error category | Cause claimed without support |
+| --- | --- | --- | --- |
+| This tutor's rules | 24 of 24 | 23 of 24 | 0 of 5 |
+| Static LLM (`openai/gpt-oss-120b`) | 23 of 24 | 12 of 24 | 2 of 5 |
 
-The plan also calls for comparing against a static LLM tutor. The script supports this for diagnosis (`evaluate.py --static`), but **it has not been run** because it needs an API key. Tutoring quality has not been compared.
+[All results](docs/evaluation-results.md) are listed case by case.
+
+Read these with care. The same author wrote the rules, the cases and the labels, which favours the rules. Finding the wrong line was close to a tie. Many of the LLM's category misses are between neighbouring labels, such as procedural and conceptual, where teachers might also disagree. It was one run with one short prompt. Tutoring quality was not compared.
+
+Running `evaluate.py` without `--static` rewrites the results file without the LLM column.
 
 ## Limitations
 
 - Only equations and expressions in one variable are supported. No word problems, geometry, simultaneous equations or division by a variable.
-- Photo reading and model-worded messages are tested with stand-in responses, not yet with the live Groq service or real handwriting.
+- Photo reading has been tried live on only two generated images in a handwriting font, both read correctly. It has not been tried on real handwriting.
+- Messages worded by the model were checked by eye on a few examples. Early ones gave the idea away, so the prompt was tightened and a check was added, but some may still hint too strongly.
 - `3(x + 5)` to `3x + 8` is called a calculation slip, though the student may have added instead of multiplying (case C24).
 - Two mistakes in one line are usually reported as "not recognised".
 - Confidence, slip, guess and starting values are chosen by hand. The model has no notion of learning over time, so after several errors one correct answer barely moves it.
@@ -106,7 +114,7 @@ The plan also calls for comparing against a static LLM tutor. The script support
 
 ## Next
 
-1. Run the static baseline, and test photo reading on real handwriting with permission.
+1. Test photo reading on real handwriting, with permission.
 2. Have teachers label student work that the rules' author hasn't seen.
 3. Fit slip and guess values to that data.
 4. Compare strategies with real students, under proper consent and child-data safeguards.
