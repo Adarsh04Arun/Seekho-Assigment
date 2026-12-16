@@ -1,0 +1,99 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app import llm
+from app.main import app
+from app.tutoring.tutor import reveals_answer
+from tests.helpers import begin, problem
+
+client = TestClient(app)
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20
+
+
+def use_llm(monkeypatch, answer):
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.setattr(llm, "generate_json", lambda *a, **k: answer)
+
+
+def send_photos(data=PNG):
+    return client.post("/api/extract", files={"question": ("q.png", data), "attempt": ("a.png", data)})
+
+
+def test_session_round_trip():
+    session = client.post("/api/diagnose", json={"problem": problem("2(x+3)=14", "2x+3=14").model_dump()}).json()
+    response = client.post("/api/respond", json={"session": session, "reply": "2x+6=14"})
+    assert response.status_code == 200
+    assert response.json()["phase"] == "transfer"
+
+
+def test_setup_lists_both_students():
+    body = client.get("/api/setup").json()
+    assert [s["id"] for s in body["scenarios"]] == ["student-a", "student-b"]
+
+
+def test_unconfirmed_reading_is_not_diagnosed():
+    p = problem("2(x+3)=14", "2x+3=14")
+    p.needs_student_confirmation = True
+    assert client.post("/api/diagnose", json={"problem": p.model_dump()}).status_code == 409
+
+
+def test_unsupported_question_explains_itself():
+    response = client.post("/api/diagnose", json={"problem": problem("x+y=2", "x=2").model_dump()})
+    assert response.status_code == 422 and "single variable" in response.json()["detail"]
+
+
+def test_tampered_session_is_rejected_cleanly():
+    session = begin("2(x+3)=14", "2x+3=14").model_dump()
+    session["working_line"] = "not maths"
+    assert client.post("/api/respond", json={"session": session, "reply": "x"}).status_code == 409
+
+
+def test_photos_need_a_key_and_a_real_image():
+    assert send_photos().status_code == 503
+    assert send_photos(b"<script>").status_code == 415
+    assert send_photos(PNG + b"0" * 4 * 1024 * 1024).status_code == 413
+
+
+@pytest.mark.parametrize("confidence,ambiguities,step,confirm", [
+    (0.98, [], "2x + 3 = 14", False),
+    (0.5, [], "2x + 3 = 14", True),
+    (0.98, ["3 or 8?"], "2x + 3 = 14", True),
+    (0.98, [], "2x ? 14", True),
+])
+def test_ambiguous_photos_ask_for_confirmation(monkeypatch, confidence, ambiguities, step, confirm):
+    use_llm(monkeypatch, {"question_text": "Solve", "question_expression": "2(x+3)=14",
+                          "student_steps": [{"expression": step}], "confidence": confidence,
+                          "ambiguities": ambiguities})
+    assert send_photos().json()["needs_student_confirmation"] is confirm
+
+
+@pytest.mark.parametrize("text,leaks", [
+    ("Which terms does the 2 multiply in 2(x + 3) = 14?", False),
+    ("You wrote 2x + 3 = 14. What happened to the 3?", False),
+    ("It should be 2x + 6 = 14. See?", True),
+    ("You should get 2x + 6 on the left.", True),
+    ("So the answer is 4.", True),
+    ("Try 5(y + 2) first. What do you get?", False),
+])
+def test_leak_guard(text, leaks):
+    assert reveals_answer(text, "2(x + 3) = 14", ["2x + 3 = 14"]) is leaks
+
+
+def test_leaking_model_message_is_replaced(monkeypatch):
+    use_llm(monkeypatch, {"message": "The next line is 2x + 6 = 14."})
+    message = begin("2(x+3)=14", "2x+3=14").messages[0]
+    assert message.source == "template" and "2x + 6" not in message.text
+
+
+def test_good_model_message_is_used(monkeypatch):
+    use_llm(monkeypatch, {"message": "What does the 2 outside the bracket do?"})
+    assert begin("2(x+3)=14", "2x+3=14").messages[0].source == "llm"
+
+
+def test_call_cap(monkeypatch):
+    monkeypatch.setenv("LLM_CALLS_PER_MINUTE", "1")
+    llm._calls.clear()
+    llm._take_slot()
+    with pytest.raises(llm.LLMUnavailable):
+        llm._take_slot()
+    llm._calls.clear()
