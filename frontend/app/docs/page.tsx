@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "Docs | Maths Tutor",
-  description: "How the tutor works, the research behind it, test results and known limits.",
+  description: "Who the tutor is for, how it works, test results and known limits.",
 };
 
 const SECTIONS = [
-  ["overview", "Overview"], ["how", "How it works"], ["checking", "Checking the maths"], ["teaching", "Choosing the help"],
-  ["skills", "Estimating skills"], ["research", "Research"], ["decisions", "Design decisions"], ["results", "Test results"],
+  ["overview", "Overview"], ["market", "Market research"], ["how", "How it works"], ["checking", "Checking the maths"], ["teaching", "Choosing the help"],
+  ["skills", "Estimating skills"], ["results", "Test results"],
   ["limits", "Known limits"], ["privacy", "Data and privacy"], ["run", "Run and deploy"], ["next", "What's next"],
 ] as const;
 
@@ -27,42 +28,19 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   );
 }
 
-const PAPERS = [
-  {
-    title: "Diagnostic Models for Procedural Bugs in Basic Mathematical Skills", by: "Brown and Burton, 1978, Cognitive Science",
-    doi: "10.1207/s15516709cog0202_4",
-    idea: "Models a student's errors as faulty versions of a correct procedure.",
-    use: "The algebra checker applies known mistakes to the last correct line and looks for a match with what the student wrote.",
-  },
-  {
-    title: "Cognitive Assessment Models with Few Assumptions", by: "Junker and Sijtsma, 2001, Applied Psychological Measurement",
-    doi: "10.1177/01466210122032064",
-    idea: "Studies models where a right answer needs every skill involved, apart from slips and lucky guesses. It is often cited for the DINA model.",
-    use: "Skill estimates follow this idea, because one line of maths often needs several skills.",
-  },
-  {
-    title: "Knowledge Tracing: Modeling the Acquisition of Procedural Knowledge", by: "Corbett and Anderson, 1995, User Modeling and User-Adapted Interaction",
-    doi: "10.1007/BF01099821",
-    idea: "Tracks how likely it is that a student has learned a skill as they practise.",
-    use: "Considered but not used. It suits one skill at a time.",
-  },
-  {
-    title: "Deep Knowledge Tracing", by: "Piech and others, 2015, NeurIPS", url: "https://papers.neurips.cc/paper/2015/hash/bac9162b47c56fc8a4d2a519803d51b3-Abstract.html",
-    idea: "Predicts a student's future answers with a recurrent neural network.",
-    use: "Considered but not used. It needs a large amount of student data, and this project has none.",
-  },
-  {
-    title: "The Relative Effectiveness of Human Tutoring, Intelligent Tutoring Systems, and Other Tutoring Systems", by: "VanLehn, 2011, Educational Psychologist",
-    doi: "10.1080/00461520.2011.611369",
-    idea: "A review that found tutors working at the level of steps were nearly as effective as human tutors.",
-    use: "The tutor responds to each line of working, not only to the final answer.",
-  },
-  {
-    title: "Generative AI Without Guardrails Can Harm Learning", by: "Bastani and others, 2025, PNAS",
-    doi: "10.1073/pnas.2422633122",
-    idea: "In a trial with high school maths students, open access to a chatbot improved practice but hurt later performance without it. A version with safeguards largely avoided that harm.",
-    use: "Hints come before answers, hints are checked for leaks, and a new question follows any help.",
-  },
+const FACTS = [
+  ["24.7 lakh", "students took the CBSE Class 10 exams in 2026. State boards add more.", "Deccan Herald, 2026", "https://www.deccanherald.com/education/cbse-class-10-result-declared-girls-continue-to-outperform-boys-with-9499-pass-rate-3969121"],
+  ["37%", "was the average maths score in Class 9, the lowest of four subjects in a national survey.", "PARAKH 2024, via Careers360", "https://news.careers360.com/parakh-rashtriya-sarvekshan-result-2024-state-govt-schools-sc-st-far-behind-class-3-6-9-maths-science-language-evs-exam-survey"],
+  ["27%", "of school students take private coaching. Urban families spend an average of ₹3,988 per student a year on it.", "Government education survey, 2025", "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2160863"],
+  ["Almost 90%", "of rural 14 to 16 year olds have a smartphone at home. Of those who can use one, 57% had studied on it in the past week.", "ASER 2024", "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/feb/doc202524496701.pdf"],
+] as const;
+
+const RIVALS: [string, string, string, string][] = [
+  ["Photomath", "https://support.google.com/photomath/answer/14328660?hl=en", "Scans a problem and shows how to solve it, step by step", "Starts from the student's attempt, not the problem"],
+  ["ChatGPT study mode", "https://openai.com/index/chatgpt-study-mode/", "Guides a student through a problem. OpenAI says it can be inconsistent and make mistakes", "Recalculates the numbers in code, and picks the help by fixed rules"],
+  ["Gemini Guided Learning", "https://blog.google/outreach-initiatives/education/guided-learning/", "Teaches any topic with questions, images, videos and quizzes", "Does one job: finding and fixing a mistake in Class 10 maths"],
+  ["Khanmigo", "https://khanmigo.ai/pricing", "A tutor that doesn't give the answer, at $4 a month for learners", "Built around the Class 10 chapters"],
+  ["PhysicsWallah AI Guru", "https://www.businesstoday.in/technology/story/why-physicswallah-believes-it-can-beat-openai-google-in-indias-ai-tutor-race-534212-2026-06-01", "Answers questions and evaluates answer sheets for a very large student base", "Follows one mistake until the student can solve a new question"],
 ];
 
 export default function Docs() {
@@ -85,7 +63,32 @@ export default function Docs() {
           </ul>
         </Section>
 
+        <Section id="market">
+          <p>Class 10 maths is a large market with a clear problem: many students struggle, families already pay for help, and most can reach a phone.</p>
+          <ul className="facts">
+            {FACTS.map(([figure, text, source, url]) => (
+              <li key={figure}><strong>{figure}</strong><p>{text}</p><a className="small" href={url} target="_blank" rel="noreferrer">{source}</a></li>
+            ))}
+          </ul>
+          <h3>Who it&apos;s for</h3>
+          <p>A Class 10 student practising alone, who has tried a question, got it wrong, and has no one to ask which step failed.</p>
+          <h3>What students can use today</h3>
+          <Table head={["Product", "What it offers", "Where Maths Tutor focuses"]} rows={RIVALS.map(([name, url, offers, focus]) => [
+            <a key={name} href={url} target="_blank" rel="noreferrer">{name}</a>, offers, focus,
+          ])} />
+          <p className="small">Based on each company&apos;s own descriptions and press coverage, checked in December 2026. The products were not tested side by side, and some may do more than is listed.</p>
+          <h3>The opening</h3>
+          <p>Getting a solution is easy now, and guided AI tutors are becoming common. The narrower job is the moment after a wrong answer: which line failed, why, and whether the student can now do it alone. Maths Tutor is built for that job.</p>
+          <h3>Still to prove</h3>
+          <ul>
+            <li>Whether students will type or photograph their working, not only the question.</li>
+            <li>Whether finding the mistake brings them back more than a full solution does.</li>
+            <li>Who pays: families, schools, or a learning app that adds it as a feature.</li>
+          </ul>
+        </Section>
+
         <Section id="how">
+          <p>The <Link href="/design">Design page</Link> follows one mistake through these steps and explains the choices behind them.</p>
           <ol className="steps">
             <li><strong>Read</strong> An AI vision model copies the photos into text. The student reviews every line before it is checked.</li>
             <li><strong>Check</strong> Each line is compared with the ones before it, to find the first that doesn&apos;t follow.</li>
@@ -129,31 +132,6 @@ export default function Docs() {
         <Section id="skills">
           <p>Each skill has an estimate from 0 to 100%. A correct line is expected only if the student has every skill it needs, apart from slips and lucky guesses. Wrong lines lower the linked skills, and correct ones raise them. A correct line after a hint counts for less.</p>
           <p>The starting values, slip rate and guess rate were chosen by hand. Treat the numbers as rough guides, not scores.</p>
-        </Section>
-
-        <Section id="research">
-          <p>These papers are where the main ideas come from. They support the approach in general. They don&apos;t show that this tutor improves learning, which has not been tested.</p>
-          <ul className="papers">
-            {PAPERS.map((p) => (
-              <li key={p.title}>
-                <a href={p.url ?? `https://doi.org/${p.doi}`} target="_blank" rel="noreferrer">{p.title}</a>
-                <span className="small">{p.by}</span>
-                <p>{p.idea}</p>
-                <p><strong>Here:</strong> {p.use}</p>
-              </li>
-            ))}
-          </ul>
-        </Section>
-
-        <Section id="decisions">
-          <Table head={["Option", "Decision", "Why"]} rows={[
-            ["AI model alone", "Not used", "Its checking can't be inspected or relied on"],
-            ["DINA-style skill model", "Used", "Handles lines that need several skills, and fits in a small table"],
-            ["Bayesian knowledge tracing", "Not used", "Suits one skill at a time"],
-            ["Deep knowledge tracing", "Not used", "Needs large amounts of student data"],
-            ["Learning which hint works best", "Not yet", "Needs real results to learn from, so fixed rules come first"],
-            ["Vector database", "Not used", "The tutor already knows the mistake, so keyword search is enough"],
-          ]} />
         </Section>
 
         <Section id="results">
