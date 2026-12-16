@@ -17,6 +17,7 @@ export type Message = {
   source: "template" | "llm" | "student" | "simulated";
   action: string | null;
   area_model: { multiplier: string; terms: string[] } | null;
+  sources: { title: string; place: string }[];
 };
 
 export type Session = {

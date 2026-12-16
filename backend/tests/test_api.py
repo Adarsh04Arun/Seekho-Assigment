@@ -128,6 +128,13 @@ def test_groq_rate_limit_is_explained(monkeypatch):
     assert response.status_code == 503 and "busy" in response.json()["detail"]
 
 
+def test_only_retrieved_notes_are_credited(monkeypatch):
+    use_llm(monkeypatch, {"message": "What does the 2 outside the bracket do?",
+                          "used_notes": ["distribute-why", "distribute-area", "made-up"]})
+    sources = begin("2(x+3)=14", "2x+3=14").messages[0].sources
+    assert {s.place for s in sources} == {"Tutor notes"} and len(sources) == 2
+
+
 def test_call_cap(monkeypatch):
     monkeypatch.setenv("LLM_CALLS_PER_MINUTE", "1")
     llm._calls.clear()

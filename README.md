@@ -50,12 +50,28 @@ An ordinary AI maths solver gives the right answer. That doesn't tell a student 
 | Diagnose | Known mistakes ("buggy rules") are applied to the last correct line. A match with the student's line is evidence. | `mathematics/transformations.py`, `diagnosis/misconception.py` |
 | Estimate | A DINA-style model updates six skill estimates. | `diagnosis/cognitive_model.py` |
 | Choose | Fixed rules pick the next strategy. | `tutoring/policy.py` |
+| Look up | Keyword search (BM25) finds teaching notes that fit the mistake. The model uses them to word the hint. | `knowledge.py` |
 | Teach | A built-in message, or one worded by a Groq text model. | `tutoring/tutor.py` |
 | Read reply | Maths is verified. Words are judged by the text model, or by simple word rules without a key. | `tutoring/replies.py` |
 
 The language model never decides whether maths is right or which strategy to use. Its messages are checked before they are shown. If one contains the answer or the corrected line, or a question that states the idea it should draw out, a built-in message replaces it.
 
 The server stores nothing. The browser holds the session and sends it with each reply, so restarts on free hosting lose no data. Refreshing the page clears it.
+
+### Teaching notes (RAG)
+
+`backend/data/notes.json` holds 21 short original notes on why each mistake happens and how to teach it. When the model words a hint, it gets the one or two notes that best fit, and the page shows which ones it says it used. The worked maths in the notes is checked by the tests. The notes have not been reviewed by a teacher.
+
+You can also add a private textbook index from NCERT Class 10 PDFs you have downloaded:
+
+```sh
+cd backend
+uv run --no-project --with pymupdf python build_index.py ../ncert-10
+```
+
+This indexes the algebra chapters and leaves out passages where fractions did not extract correctly. It is used only for quadratic equations, because Class 10 assumes students already know brackets, signs and balancing. NCERT does not allow its books to be republished, so git ignores the PDFs and the index, and the deployed app uses only the original notes.
+
+There is no vector database. The tutor already knows the mistake and the skill, so keyword search is precise enough and needs no extra hosting.
 
 ### Changes from the plan
 
@@ -110,6 +126,7 @@ Running `evaluate.py` without `--static` rewrites the results file without the L
 - The check for revealed answers catches equations and common phrasings, not every possible hint.
 - The vision model, `qwen/qwen3.8-27b`, is a Groq preview model and could be withdrawn at short notice. Set `GROQ_VISION_MODEL` to change it.
 - Groq's free plan allows 10 requests a minute and 100 a day for each model. Each typed reply can use two. Past the limit, photos fail with a message and hints fall back to the built-in ones.
+- The teaching notes have a modest effect. In ten pairs of live hints, with and without notes, the wording was often similar. Some questions aimed more closely at the idea, and no measurement was made. The source shown under a hint is what the model reports using.
 - The call limit is shared by all visitors. A public launch would need limits per user.
 
 ## Next

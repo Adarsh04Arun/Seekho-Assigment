@@ -68,6 +68,7 @@ nav button[aria-pressed="true"] { color: var(--text-ink); border-color: var(--ma
 .talk .tutor { background: #eaf0fb; padding: 10px 14px 12px; border-radius: 4px; }
 .talk .student { background: var(--paper); padding: 2px 14px; }
 .talk .student p { font: 400 1.3rem/1.35 var(--hand), cursive; color: var(--ballpoint); }
+.talk .sources { margin-top: 8px; font-size: 0.875rem; color: var(--muted); }
 .area { margin-top: 10px; overflow-x: auto; }
 .area table { border-collapse: collapse; font: 700 1.25rem/1.3 var(--hand), cursive; color: var(--ballpoint); }
 .area caption { caption-side: bottom; text-align: left; font: 400 0.9375rem/1.8 var(--text), sans-serif; color: var(--muted); }

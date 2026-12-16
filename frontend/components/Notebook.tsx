@@ -35,6 +35,9 @@ export function Notebook({ session }: { session: Session }) {
             <span className="who">{m.role === "tutor" ? "Tutor" : m.source === "simulated" ? "Student (simulated)" : "You"}</span>
             <p>{maths(m.text)}</p>
             {m.area_model && <AreaModel model={m.area_model} />}
+            {m.sources.length > 0 && (
+              <p className="sources">Based on {m.sources.map((s) => `“${s.title}” (${s.place})`).join(" and ")}</p>
+            )}
           </li>
         ))}
       </ol>

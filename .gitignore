@@ -19,3 +19,8 @@ next-env.d.ts
 .vercel/
 .DS_Store
 .claude/settings.local.json
+
+# copyrighted or personal source material, never published
+ncert-10/
+test-images/
+backend/data/private/

@@ -87,12 +87,18 @@ class AreaModel(BaseModel):
     terms: list[str] = Field(max_length=6)
 
 
+class Source(BaseModel):
+    title: str = Field(max_length=200)
+    place: str = Field(max_length=200)
+
+
 class Message(BaseModel):
     role: Literal["tutor", "student"]
     text: str = Field(max_length=2000)
     source: Literal["template", "llm", "student", "simulated"]
     action: Action | None = None
     area_model: AreaModel | None = None
+    sources: list[Source] = Field(default_factory=list, max_length=5)
 
 
 class StateChange(BaseModel):
