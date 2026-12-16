@@ -19,6 +19,22 @@ export type Message = {
   action: string | null;
   area_model: { multiplier: string; terms: string[] } | null;
   sources: { title: string; place: string }[];
+  blocked?: keyof typeof BLOCKED | null;
+};
+
+/** Why a guardrail replaced the AI's hint. Mirrors GuardrailRule in backend/app/schemas.py. */
+export const BLOCKED = {
+  length: "it was empty or too long",
+  unfinished: "it stopped in the middle of a sentence",
+  markup: "it contained code or symbols that wouldn't display",
+  unsafe: "it had a link or asked for personal details",
+  off_role: "it talked about itself instead of the maths",
+  unkind: "it was unkind",
+  answer: "it gave the answer away",
+  idea: "it explained the idea before you had a chance to think",
+  false_maths: "it had a wrong calculation",
+  false_praise: "it praised work that still had a mistake",
+  unchecked: "it couldn't be checked",
 };
 
 export type Session = {

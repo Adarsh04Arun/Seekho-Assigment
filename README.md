@@ -7,7 +7,7 @@ The site has five pages:
 - **Home:** a short "spot the mistake" challenge, and a common mistake from each chapter.
 - **Tutor:** type a question and working, or use photos.
 - **Example:** two simulated students make the same mistake and get different help.
-- **Design:** one mistake followed through the tutor, and the choices behind it.
+- **Design:** one mistake followed through the tutor, and how the AI agent is orchestrated.
 - **Docs:** market research, how it works, results and limits.
 
 ## Why this market
@@ -31,7 +31,7 @@ Many AI maths tools produce a solution. This one works from the student's soluti
 | **Says when it isn't sure** | Shows its confidence, and asks a question when that is low | A guess isn't presented as a fact |
 | **Fixed rules choose the help** | Moves between a question, a picture, an example with other numbers, and an earlier skill | Every choice has a reason the student or teacher can read |
 | **Tracks several skills** | Updates an estimate for each skill a line needs | Two students with the same mistake can get different help |
-| **Guards the answer** | Checks each AI hint for the answer, or for giving the idea away, before showing it | The student still does the thinking |
+| **Guards the answer** | Guardrails check each AI hint before it is shown, including for the answer | The student still does the thinking |
 | **Asks for proof of learning** | Sets a new question without hints after a fix | Getting there with help isn't counted as learning |
 
 On 24 algebra cases, this approach named the type of mistake correctly in 23, against 12 for the same AI model given one prompt. [Read the results with their limits](#results).
@@ -49,6 +49,16 @@ On 24 algebra cases, this approach named the type of mistake correctly in 23, ag
 After two hints the student can ask for the full working, and it is also shown when the hints run out. A similar question follows. If the working can't be prepared reliably, the tutor says so.
 
 Questions beyond Class 10, such as calculus, are refused with a reason.
+
+### The AI agent
+
+![The agent loop: check the work, estimate skills, choose the help, word it, read the reply and repeat](frontend/public/agent.svg)
+
+Plain code in `session.py` runs the loop and calls an AI model for one narrow job at a time: reading photos, judging lines, wording hints and reading replies. Code checks each result, and the AI never picks the next step.
+
+**Guardrails** (`backend/app/tutoring/guardrails.py`) check AI text before a student sees it. A hint is blocked if it gives the answer away, explains too early, has a wrong calculation, praises a mistake, is unkind, asks for personal details, goes off topic or can't be read. A built-in hint is shown instead, and the reason is recorded. The rules match patterns, so they won't catch everything.
+
+To edit the diagram, open [`agent.excalidraw`](docs/agent.excalidraw) at [excalidraw.com](https://excalidraw.com), then export it as `frontend/public/agent.svg`.
 
 ### The two ways of checking
 
@@ -129,7 +139,7 @@ The site uses Next.js, React and TypeScript. The backend uses FastAPI, Python an
 
 ## Results
 
-Run the tests with `uv run --no-project pytest` in `backend`. At the last run, 214 passed and one known problem, C24 below, failed as expected.
+Run the tests with `uv run --no-project pytest` in `backend`. At the last run, 242 passed and one known problem, C24 below, failed as expected.
 
 **All chapters.** On 24 cases, run once with the main model, the tutor found the first wrong line in 15 of 15 and accepted 9 of 9 correct solutions. It named the chapter in 22 of 24. This run was made before later changes to the AI instructions, so it needs repeating. [Case by case](docs/chapter-results.md).
 
@@ -155,7 +165,7 @@ To repeat these, run `evaluate_chapters.py`, or `evaluate.py --static`, with a k
 - `3(x + 5)` to `3x + 8` is called a calculation slip, though the student may have added instead of multiplying (case C24).
 - Two mistakes in one line usually get no named cause.
 - Skill estimates use values chosen by hand. Treat them as rough guides, not scores.
-- The check for leaked answers catches equations and common phrases, not every strong hint.
+- The guardrails match patterns. They catch equations, wrong sums and common phrases, not every strong hint or wrong explanation.
 - No teacher has reviewed the notes, and no real students have used the tutor.
 - Each chapter has two practice questions.
 - Groq's free plan covers roughly 35 to 50 chapter checks or replies a day, shared by all visitors.

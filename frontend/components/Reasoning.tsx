@@ -1,4 +1,4 @@
-import { maths, words, type Session } from "@/lib/api";
+import { BLOCKED, maths, words, type Session } from "@/lib/api";
 
 const percent = (n: number) => `${Math.round(n * 100)}%`;
 
@@ -24,6 +24,7 @@ export function Reasoning({ session, skills, mine = false }: { session: Session;
   // The AI describes a mistake freely, and that can include the right step.
   const hidden = session.mode === "general" && d.rule !== "none";
   const transfer = session.transfer_results.at(-1);
+  const blocked = session.messages.findLast((m) => m.role === "tutor")?.blocked;
 
   return (
     <div className="reasoning">
@@ -69,6 +70,7 @@ export function Reasoning({ session, skills, mine = false }: { session: Session;
                 ? "Each line was checked exactly, using fixed rules of algebra."
                 : "AI read the working, and the numbers were recalculated separately where possible. It can be wrong, so ask your teacher if you disagree."}
             </p>
+            {blocked && <p>The AI&apos;s last hint was replaced with a built-in one because {BLOCKED[blocked]}.</p>}
           </div>
           <div>
             <h3>Evidence{d.first_suspected_step ? ` for line ${d.first_suspected_step}` : ""}</h3>

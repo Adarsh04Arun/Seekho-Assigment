@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Agent } from "@/components/Agent";
 import { HelpPath } from "@/components/HelpPath";
 
 export const metadata: Metadata = {
@@ -41,7 +42,7 @@ const CHOICES = [
   ["Start from the student's line", "Later lines that only carry the mistake forward aren't marked as new mistakes. The student has one thing to fix, not a page of red marks."],
   ["Show the doubt", "The tutor shows how confident it is, and asks when it isn't sure, so a guess isn't passed off as a fact."],
   ["Give every choice a reason", "Fixed rules pick the help, so a student or teacher can read why it was chosen."],
-  ["Protect the thinking", "Each AI hint is checked for the answer before the student sees it. The check catches equations and common phrases, not every strong hint."],
+  ["Protect the thinking", "Guardrails check each AI hint before the student sees it, and swap in a built-in one if it gives the answer away."],
   ["Ask for proof", "Fixing a line with help isn't counted as learning. A new question without hints comes next."],
   ["Keep nothing", "The session lives in the browser tab. There are no accounts and no database of students' mistakes."],
 ] as const;
@@ -52,6 +53,9 @@ export default function Design() {
       <header>
         <h1>One mistake, from first look to fixed</h1>
         <p>This is what happens when a student writes <span className="m">2x + 3 = 14</span>. The labels show who does each part: the AI, plain code, or the student.</p>
+        <nav className="jump" aria-label="On this page">
+          <a href="#agent">Agent diagram</a><a href="#turn">How one turn runs</a><a href="#calls">What the AI does</a><a href="#guardrails">Guardrails</a><a href="#why-code">Why code is in charge</a>
+        </nav>
       </header>
 
       <ol className="trace">
@@ -110,22 +114,12 @@ export default function Design() {
       </section>
 
       <section>
-        <h2>How the parts fit together</h2>
-        <div className="system">
-          <div><h3>Browser</h3><p>Shows the working and holds the whole session</p><p className="small">Next.js, TypeScript</p></div>
-          <p className="link"><span>Working and replies</span><span>Checks, hint and reasons</span></p>
-          <div className="core"><h3>Tutor service</h3><p>Checks the maths, finds the cause, estimates skills and picks the help</p><p className="small">FastAPI, Python, SymPy</p></div>
-          <p className="link"><span>Photos, lines, notes</span><span>Text to be checked</span></p>
-          <div><h3>AI models</h3><p>Read photos, judge lines outside algebra, read replies and word hints</p><p className="small">Hosted by Groq</p></div>
-        </div>
-        <p>The service keeps no data, so it can restart without losing anyone&apos;s work. If the AI is unavailable, one-variable algebra and the built-in hints still run.</p>
-      </section>
-
-      <section>
         <h2>The choices behind it</h2>
         <dl className="choices">{CHOICES.map(([name, why]) => <div key={name}><dt>{name}</dt><dd>{why}</dd></div>)}</dl>
         <p>On 24 algebra cases, this design named the type of mistake correctly in 23, against 12 for the same AI model given one prompt. <Link href="/docs#results">See the results and their limits</Link>.</p>
       </section>
+
+      <Agent />
     </main>
   );
 }

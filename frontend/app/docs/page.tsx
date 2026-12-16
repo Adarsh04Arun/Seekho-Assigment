@@ -95,7 +95,7 @@ export default function Docs() {
             <li><strong>Diagnose</strong> The tutor looks for a likely cause and gives its confidence. If it isn&apos;t sure, it asks.</li>
             <li><strong>Estimate</strong> Skill estimates go up or down with each piece of evidence.</li>
             <li><strong>Choose</strong> Fixed rules pick the type of help. The AI never makes this choice.</li>
-            <li><strong>Teach</strong> AI words the hint using short teaching notes, or a built-in hint is used. AI hints are checked for leaked answers first.</li>
+            <li><strong>Teach</strong> AI words the hint using short teaching notes, or a built-in hint is used. Guardrails check every AI hint first.</li>
             <li><strong>Repeat</strong> The reply is read, the estimates change, and the rest of the working is checked.</li>
           </ol>
           <h3>Built with</h3>
@@ -156,7 +156,7 @@ export default function Docs() {
             <li>Figures are read only as a description in words. Drawn graphs and constructions can&apos;t be checked.</li>
             <li>Handwriting has been tried with one person&apos;s writing. Sideways photos are misread, and single characters can be wrong even when upright.</li>
             <li>Each chapter has two practice questions.</li>
-            <li>The check for leaked answers catches equations and common phrases, not every strong hint.</li>
+            <li>The guardrails match patterns. They catch equations, wrong sums and common phrases, not every strong hint or wrong explanation.</li>
             <li>The free AI plan covers roughly 35 to 50 chapter checks or replies a day, shared by everyone.</li>
             <li>No real students have used it yet.</li>
           </ul>
