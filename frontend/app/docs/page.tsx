@@ -4,13 +4,16 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: "Docs | Maths Tutor",
-  description: "Who the tutor is for, how it works, test results and known limits.",
+  description: "Who the tutor is for, how it works, technical details, test results and known limits.",
 };
 
 const SECTIONS = [
   ["overview", "Overview"], ["market", "Market research"], ["how", "How it works"], ["checking", "Checking the maths"], ["teaching", "Choosing the help"],
-  ["skills", "Estimating skills"], ["results", "Test results"],
-  ["limits", "Known limits"], ["privacy", "Data and privacy"], ["run", "Run and deploy"], ["next", "What's next"],
+  ["skills", "Estimating skills"],
+  ["stack", "Tech stack"], ["code", "Code structure"], ["api", "API"], ["session", "Session data"], ["algorithms", "Algorithms"],
+  ["models", "AI models and settings"], ["security", "Security"],
+  ["results", "Test results"],
+  ["limits", "Known limits"], ["privacy", "Data and privacy"], ["next", "What's next"],
 ] as const;
 
 function Section({ id, children }: { id: (typeof SECTIONS)[number][0]; children: ReactNode }) {
@@ -42,6 +45,41 @@ const RIVALS: [string, string, string, string][] = [
   ["Khanmigo", "https://khanmigo.ai/pricing", "A tutor that doesn't give the answer, at $4 a month for learners", "Built around the Class 10 chapters"],
   ["PhysicsWallah AI Guru", "https://www.businesstoday.in/technology/story/why-physicswallah-believes-it-can-beat-openai-google-in-indias-ai-tutor-race-534212-2026-06-01", "Answers questions and evaluates answer sheets for a very large student base", "Follows one mistake until the student can solve a new question"],
 ];
+
+const code = (text: string) => <code>{text}</code>;
+
+const TREE = `backend/app/
+  main.py          API endpoints and error messages
+  session.py       The orchestrator: runs every turn
+  schemas.py       Data types and size limits
+  general.py       AI checking for the other chapters
+  scope.py         Refuses questions beyond Class 10
+  llm.py           The only file that calls Groq
+  knowledge.py     Searches the teaching notes
+  prompts/         Every AI instruction, as text files
+  extraction/      Photos to text
+  mathematics/     Parser, line checker, number checker
+  diagnosis/       Cause of a mistake, skill model
+  tutoring/        Choice of help, hints, guardrails, replies
+backend/data/      Notes, mistakes, practice questions, test cases
+backend/tests/     Automated tests
+frontend/app/      One folder per page
+frontend/components/  Tutor, notebook, photo upload, reasoning`;
+
+const SESSION = `{
+  "mode": "algebra",          // "general" for other chapters
+  "phase": "tutoring",        // then "transfer", then "complete"
+  "current_question": "2(x + 3) = 14",
+  "checks": [{ "expression": "2x + 3 = 14", "status": "invalid" }],
+  "diagnosis": { "rule": "partial_distribution", "confidence": 0.85 },
+  "state": {
+    "mastery": { "S1": 0.74, "S2": 0.31 },
+    "evidence": [...],
+    "intervention_history": [...]
+  },
+  "action": { "action": "socratic_question", "target_skill": "S2" },
+  "messages": [...]
+}`;
 
 export default function Docs() {
   return (
@@ -98,8 +136,6 @@ export default function Docs() {
             <li><strong>Teach</strong> AI words the hint using short teaching notes, or a built-in hint is used. Guardrails check every AI hint first.</li>
             <li><strong>Repeat</strong> The reply is read, the estimates change, and the rest of the working is checked.</li>
           </ol>
-          <h3>Built with</h3>
-          <p>Next.js and TypeScript for the site, FastAPI and Python for the tutor, SymPy for exact algebra, and models hosted by Groq for reading photos, checking and wording.</p>
         </Section>
 
         <Section id="checking">
@@ -132,6 +168,103 @@ export default function Docs() {
         <Section id="skills">
           <p>Each skill has an estimate from 0 to 100%. A correct line is expected only if the student has every skill it needs, apart from slips and lucky guesses. Wrong lines lower the linked skills, and correct ones raise them. A correct line after a hint counts for less.</p>
           <p>The starting values, slip rate and guess rate were chosen by hand. Treat the numbers as rough guides, not scores.</p>
+        </Section>
+
+        <Section id="stack">
+          <Table head={["Part", "Built with", "What it does"]} rows={[
+            ["Site", "Next.js 16, React 19, TypeScript, Bun", "Pages, photo upload and the tutor screen"],
+            ["Tutor service", "Python 3.12, FastAPI, Pydantic", "Runs the tutor and checks every request"],
+            ["Exact maths", "SymPy", "Compares the solutions of two lines"],
+            ["AI", "Groq, called over HTTPS with httpx", "Reads photos, checks other chapters, words hints"],
+            ["Tests", "pytest", "Maths, tutoring, API and guardrails"],
+            ["Hosting", "Vercel for the site, Render for the service", "Deployed separately"],
+          ]} />
+          <p>There is no database and no agent framework. The loop that runs the tutor is ordinary Python, shown in the <Link href="/design#agent">agent diagram</Link>.</p>
+        </Section>
+
+        <Section id="code">
+          <pre tabIndex={0}><code>{TREE}</code></pre>
+        </Section>
+
+        <Section id="api">
+          <p>The browser calls <code>/api</code> on the site, and Next.js passes the request to the service.</p>
+          <Table head={["Endpoint", "Takes", "Returns"]} rows={[
+            [code("GET /api/health"), "Nothing", "Status, and whether photos can be read"],
+            [code("GET /api/setup"), "Nothing", "Skill names and the example students"],
+            [code("POST /api/extract"), "Photos of the question and the working", "Both as text, with unclear parts listed"],
+            [code("POST /api/diagnose"), "The question and lines, once confirmed", "A new session with the first hint"],
+            [code("POST /api/respond"), "The session and the student's reply", "The updated session"],
+          ]} />
+          <h3>Errors</h3>
+          <Table head={["Code", "Meaning"]} rows={[
+            ["409", "The working wasn't confirmed, or the session can't continue"],
+            ["413, 415", "A photo is over 4 MB, or isn't a JPEG, PNG or WebP"],
+            ["422", "The question is beyond Class 10 or can't be checked, or a field is the wrong size or type"],
+            ["503", "The AI is unavailable or gave an unusable answer"],
+          ]} />
+        </Section>
+
+        <Section id="session">
+          <p>One JSON object holds everything the tutor knows. The browser sends it with each reply and gets a new one back. This is a shortened one for the first example student:</p>
+          <pre tabIndex={0}><code>{SESSION}</code></pre>
+          <p><strong>The trade-off:</strong> there is no database to run or secure, and the service can restart without losing anyone&apos;s place. But progress can&apos;t move to another device, and a student could edit their own session.</p>
+        </Section>
+
+        <Section id="algorithms">
+          <h3>Comparing two lines of algebra</h3>
+          <p>A custom parser turns each line into a polynomial. Two equations match if they have the same set of solutions, so any valid method is accepted, not only the textbook one. Lines are limited to 120 characters and degree 6.</p>
+          <h3>Finding the cause</h3>
+          <p>Each known mistake is a rule that makes the same error on purpose. If applying it to the last correct line gives what the student wrote, that is the likely cause.</p>
+          <Table head={["Evidence", "Confidence"]} rows={[
+            ["A known mistake gives the student's exact line", "85%"], ["A known mistake, then correct steps, leads to it", "60%"],
+            ["Only one number or sign is off", "50% or 75%"],
+            ["Each other mistake that also fits", "20 points less"], ["Nothing fits", "30%"],
+          ]} />
+          <p>Below 55%, the tutor asks the student to explain first.</p>
+          <h3>Confidence in other chapters</h3>
+          <Table head={["Who says the line is wrong", "Confidence"]} rows={[
+            ["The AI and the calculation", "85%"], ["Only the calculation", "75%"], ["Only the AI, with nothing to recalculate", "60%"], ["They disagree", "40%"],
+          ]} />
+          <h3>The skill model</h3>
+          <p>It is a small version of the DINA model. The code lists every combination of skills a student might have, and uses Bayes&apos; rule to score each one:</p>
+          <pre tabIndex={0}><code>{`P(correct line) = 0.9   if every needed skill is known (10% slips)
+                  0.2   if one is missing (lucky guess)
+                  0.4   if one is missing, after a hint
+
+score(combination) = prior × product of P(evidence) ^ confidence
+mastery(skill)     = share of the score where the skill is known`}</code></pre>
+          <p><strong>For example:</strong> when the first example student multiplies only part of a bracket, the distributive property drops from 60% to 31% and multiplication from 85% to 74%. The skill that was less certain takes more of the blame.</p>
+          <h3>Finding teaching notes</h3>
+          <p>BM25, a standard keyword ranking method, searches the 51 notes in memory. With so few notes, it needs no vector database.</p>
+        </Section>
+
+        <Section id="models">
+          <Table head={["Model on Groq", "Job", "At its limit"]} rows={[
+            ["gpt-oss-120b", "Other chapters: checks lines, judges replies, words hints, writes full working", "Checking and judging move to the 20b model. Hints become built-in ones"],
+            ["gpt-oss-20b", "Algebra: words hints and judges replies written in words", "Moves to the 120b model"],
+            ["qwen3.8-27b", "Reads photos", "The student can type instead"],
+          ]} />
+          <p>Every call must return JSON in a fixed shape. All AI hints then go through the <Link href="/design#guardrails">guardrails</Link>.</p>
+          <h3>Settings</h3>
+          <Table head={["Variable", "What it sets"]} rows={[
+            [code("GROQ_API_KEY"), "Turns the AI on. Set on the service only"],
+            [code("GROQ_MODEL"), "The model for other chapters"],
+            [code("GROQ_WORDING_MODEL"), "The model for algebra hints and replies"],
+            [code("GROQ_VISION_MODEL"), "The model for photos"],
+            [code("LLM_CALLS_PER_MINUTE"), "A cap shared by all visitors. The default is 10"],
+            [code("BACKEND_URL"), "The service's address. Set on the site before it is built"],
+          ]} />
+        </Section>
+
+        <Section id="security">
+          <ul>
+            <li><strong>No student text is run as code.</strong> SymPy&apos;s own text reader can execute Python, so the custom parser reads the maths instead.</li>
+            <li><strong>The AI key stays on the service.</strong> The browser never receives it.</li>
+            <li><strong>Every field has a size limit.</strong> Photos are identified by their contents, not their file name.</li>
+            <li><strong>Student text is marked as data in AI instructions.</strong> This lowers the risk of a student steering the AI, but can&apos;t rule it out.</li>
+            <li><strong>Other websites can&apos;t read the API from a visitor&apos;s browser.</strong> Cross-site access is off.</li>
+            <li><strong>Not done yet:</strong> there are no accounts and no limit per visitor, so one person could use up the shared AI limit.</li>
+          </ul>
         </Section>
 
         <Section id="results">
@@ -168,26 +301,6 @@ export default function Docs() {
             <li>Photos, questions and replies can be sent to Groq to be read and checked. Leave names and faces out of photos.</li>
             <li>The expected answer travels with the session, so a student could find it with browser developer tools. The page never shows it.</li>
           </ul>
-        </Section>
-
-        <Section id="run">
-          <p>You need uv and Bun. Start the tutor service:</p>
-          <pre tabIndex={0}><code>{`cd backend
-uv venv --python 3.12
-uv pip install -r requirements-dev.txt
-uv run --no-project uvicorn app.main:app --port 8000`}</code></pre>
-          <p>Then start the site, and open http://localhost:3000:</p>
-          <pre tabIndex={0}><code>{`cd frontend
-bun install
-bun run dev`}</code></pre>
-          <p>The example and one-variable algebra work without an AI key. For the other chapters and photos, set <code>GROQ_API_KEY</code> for the service.</p>
-          <h3>Deploy</h3>
-          <p><strong>Service, on Render:</strong> create a Blueprint from the repository and enter <code>GROQ_API_KEY</code>.</p>
-          <p><strong>Site, on Vercel:</strong> set the root directory to <code>frontend</code> and <code>BACKEND_URL</code> to the Render address.</p>
-          <h3>Test</h3>
-          <pre tabIndex={0}><code>{`cd backend
-uv run --no-project pytest
-uv run --no-project python evaluate.py`}</code></pre>
         </Section>
 
         <Section id="next">

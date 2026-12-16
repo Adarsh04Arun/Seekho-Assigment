@@ -8,7 +8,7 @@ The site has five pages:
 - **Tutor:** type a question and working, or use photos.
 - **Example:** two simulated students make the same mistake and get different help.
 - **Design:** one mistake followed through the tutor, and how the AI agent is orchestrated.
-- **Docs:** market research, how it works, results and limits.
+- **Docs:** market research, how it works, technical details, results and limits.
 
 ## Why this market
 
