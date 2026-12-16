@@ -82,7 +82,7 @@ export function OwnWork({ setup, session, setSession }: Props) {
   return (
     <>
       <div className="intro">
-        <h2 className="title">Check your working</h2>
+        <h1 className="title">Check your working</h1>
         {setup.photo_reading && (
           <p className="options">
             <button type="button" className="secondary" aria-expanded={usePhotos} onClick={() => setUsePhotos(!usePhotos)}>

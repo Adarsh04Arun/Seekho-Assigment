@@ -1,10 +1,80 @@
-# Adaptive maths tutor
+# Maths Tutor
 
-A prototype for the Seekho take-home assignment. A student gives a question from any Class 10 maths chapter and their attempt. The tutor checks each line, finds the first one that doesn't follow, suggests a likely cause, and helps without giving the answer. If a hint doesn't work, it changes its approach.
+Maths Tutor checks a student's own working, line by line, for any chapter of Class 10 maths. It finds the first line that doesn't follow, suggests a likely cause, and gives a hint so the student can fix it. If the hint doesn't help, it teaches the idea another way.
 
-The site has three pages: the tutor, an example with two students, and docs with the design, research and results.
+The site has five pages:
 
-The example shows two simulated students who make the same mistake, `2(x + 3) = 14` to `2x + 3 = 14`. They get the same first question and then different help, because their replies and skill estimates differ.
+- **Home:** a short "spot the mistake" challenge, and a common mistake from each chapter.
+- **Tutor:** type a question and working, or use photos.
+- **Example:** two simulated students make the same mistake and get different help.
+- **Design:** one mistake followed through the tutor, and the choices behind it.
+- **Docs:** market research, how it works, results and limits.
+
+## Why this market
+
+- **Size:** [24.7 lakh students](https://www.deccanherald.com/education/cbse-class-10-result-declared-girls-continue-to-outperform-boys-with-9499-pass-rate-3969121) took the CBSE Class 10 exams in 2026.
+- **Need:** the average Class 9 maths score was [37% in PARAKH 2024](https://news.careers360.com/parakh-rashtriya-sarvekshan-result-2024-state-govt-schools-sc-st-far-behind-class-3-6-9-maths-science-language-evs-exam-survey), the lowest of four subjects.
+- **Spending:** [27% of school students](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2160863) take private coaching.
+- **Access:** almost 90% of rural 14 to 16 year olds have [a smartphone at home](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/feb/doc202524496701.pdf).
+
+Solutions are easy to get, and guided AI tutors are becoming common. Maths Tutor focuses on the moment after a wrong answer: which line failed, why, and whether the student can now do it alone. The Docs page compares it with Photomath, ChatGPT study mode, Gemini Guided Learning, Khanmigo and PhysicsWallah.
+
+## What makes it different
+
+Many AI maths tools produce a solution. This one works from the student's solution, and keeps the AI away from decisions that plain code can make better.
+
+| Design | What it does | Why it helps |
+| --- | --- | --- |
+| **Starts from the student's line** | Finds the first line that doesn't follow, and recognises later lines that only carry the mistake forward | The student fixes one real mistake, not a page of red marks |
+| **Two checks on the maths** | Exact algebra for one-variable questions. Elsewhere, an AI model judges each line and code recalculates the numbers | A fluent but wrong AI answer can be caught. Confidence is high only when both agree |
+| **Looks for the cause** | In algebra, applies known mistakes to the last correct line and compares the result with what the student wrote. In other chapters, the AI suggests the cause | Help is aimed at the missing idea, not only the wrong number |
+| **Says when it isn't sure** | Shows its confidence, and asks a question when that is low | A guess isn't presented as a fact |
+| **Fixed rules choose the help** | Moves between a question, a picture, an example with other numbers, and an earlier skill | Every choice has a reason the student or teacher can read |
+| **Tracks several skills** | Updates an estimate for each skill a line needs | Two students with the same mistake can get different help |
+| **Guards the answer** | Checks each AI hint for the answer, or for giving the idea away, before showing it | The student still does the thinking |
+| **Asks for proof of learning** | Sets a new question without hints after a fix | Getting there with help isn't counted as learning |
+
+On 24 algebra cases, this approach named the type of mistake correctly in 23, against 12 for the same AI model given one prompt. [Read the results with their limits](#results).
+
+## How it works
+
+1. **Read.** A vision model copies the photos into text. The student can turn and crop the photos, and reviews every line before it is checked.
+2. **Check.** Each line is compared with the ones before it.
+3. **Diagnose.** The tutor finds a likely cause and sets its confidence.
+4. **Estimate.** The skill estimates change with each piece of evidence.
+5. **Choose.** Rules pick the type of help.
+6. **Teach.** A model words the hint using short teaching notes, or a built-in hint is used.
+7. **Repeat.** The tutor reads the reply, then checks the rest of the working.
+
+After two hints the student can ask for the full working, and it is also shown when the hints run out. A similar question follows. If the working can't be prepared reliably, the tutor says so.
+
+Questions beyond Class 10, such as calculus, are refused with a reason.
+
+### The two ways of checking
+
+| | Algebra in one variable | Every other chapter |
+| --- | --- | --- |
+| Who judges each line | A strict parser and SymPy | `openai/gpt-oss-120b` on Groq |
+| Second check | Not needed | `numeric.py` recalculates numbers and solves pairs of linear equations |
+| Confidence | Depends on how well a known mistake explains the line | 85% when both agree, 75% from the calculation alone, 60% from the AI alone, 40% if they conflict |
+| Needs an API key | No | Yes |
+
+Below 55%, the tutor asks before it explains. These values were chosen by hand.
+
+If the main model reaches its limit, `openai/gpt-oss-20b` takes over checking and reading replies. It can't call a line wrong unless the calculation agrees.
+
+### Teaching notes
+
+The tutor has 51 original notes on common mistakes, covering all 14 chapters. Keyword search (BM25) finds the one or two that fit, and the model uses them to word the hint.
+
+You can also add a private index from NCERT Class 10 PDFs you have downloaded:
+
+```sh
+cd backend
+uv run --no-project --with pymupdf python build_index.py ../ncert-10
+```
+
+NCERT doesn't allow its books to be republished, so git ignores the PDFs and the index. The deployed app uses only the original notes.
 
 ## Run it
 
@@ -17,152 +87,96 @@ uv pip install -r requirements-dev.txt
 uv run --no-project uvicorn app.main:app --port 8000
 ```
 
+In a second terminal:
+
 ```sh
 cd frontend
 bun install
 bun run dev
 ```
 
-Open http://localhost:3000. Both demos and one-variable algebra work without an API key. For every other chapter, photo reading and hints worded by the model, set `GROQ_API_KEY` in the backend's environment first. `backend/.env.example` lists the settings. To load them from a file, copy it to `backend/.env` and add `--env-file .env` after `uv run`.
+Open http://localhost:3000.
 
-Tests: `uv run --no-project pytest` in `backend`. Evaluation: `uv run --no-project python evaluate.py`.
+The example and one-variable algebra work without an API key. For photos and every other chapter, copy `backend/.env.example` to `backend/.env`, add your `GROQ_API_KEY`, and start the backend with the file:
+
+```sh
+uv run --no-project --env-file .env uvicorn app.main:app --port 8000
+```
 
 ## Deploy it
 
-**Backend on Render.** Choose New, then Blueprint, and pick this repository. `render.yaml` sets up the service. Enter `GROQ_API_KEY` when asked, or leave it empty. Copy the service's address.
+**Backend on Render.** Choose New, then Blueprint, and pick this repository. `render.yaml` sets up the service. Enter `GROQ_API_KEY` when asked, then copy the service's address.
 
-**Frontend on Vercel.** Import the repository, set Root Directory to `frontend`, and add `BACKEND_URL` with the Render address. Vercel picks up Bun from `bun.lock`. `BACKEND_URL` is read during the build, so redeploy after changing it.
+**Frontend on Vercel.** Import the repository, set Root Directory to `frontend`, and add `BACKEND_URL` with the Render address. It is read during the build, so redeploy after changing it.
 
-Render's free service sleeps when idle, so the first visit can take about a minute. Open the site shortly before a demo.
+Render's free service sleeps when idle, so the first visit can take about a minute.
 
-## Problem and assumptions
+## Where things are
 
-An ordinary AI maths solver gives the right answer. That doesn't tell a student which idea they are missing, and a fluent explanation can be wrong. This prototype assumes that:
-
-- The first line that doesn't follow is the most useful place to start.
-- One wrong line is evidence of a misconception, not proof.
-- After a line is fixed, the tutor checks the lines below it before moving on. Lines that only carried the old mistake forward need updating, but are not counted as new mistakes. The two scripted demos skip this step.
-- When the hints run out, or the student asks after two of them, the tutor shows the full working and then sets a similar question. SymPy writes it for one-variable algebra. For other chapters only the main model may, and the numbers are recalculated first. If that fails, the tutor says so.
-- The smaller model is used when the main one is at its limit. It can't call a line wrong unless the calculator agrees. The tutor says it isn't sure and asks the student to explain.
-- Questions beyond Class 10, such as `sin x + cos x = 3/4`, are refused with a reason. `scope.py` catches clear cases without AI, and the main model can refuse others.
-- Correcting a question with help is not the same as learning it, so a new question without hints comes next.
-
-## How it works
-
-There are two ways of checking, and the page says which one was used.
-
-| | Algebra in one variable | Every other chapter |
-| --- | --- | --- |
-| Who judges the lines | A parser and SymPy, exactly | A Groq model, line by line |
-| Second check | Not needed | `mathematics/numeric.py` recalculates the numbers and solves pairs of linear equations itself |
-| Confidence | Depends on how well a known mistake explains the line | High only if both checks agree. If they conflict, the tutor asks first |
-| Needs an API key | No | Yes |
-
-Code for the second way is in `general.py`. If the calculation shows a line is false, that counts even when the model missed it. Proofs have nothing to recalculate, so confidence in those stays at 60%.
-
-| Stage | What it does | Code in `backend/app` |
-| --- | --- | --- |
-| Read | A Groq vision model copies the photos into lines. The student always reviews them before checking. | `extraction/` |
-| Verify | A strict parser and SymPy compare each line with the one before. | `mathematics/` |
-| Diagnose | Known mistakes ("buggy rules") are applied to the last correct line. A match with the student's line is evidence. | `mathematics/transformations.py`, `diagnosis/misconception.py` |
-| Estimate | A DINA-style model updates six skill estimates. | `diagnosis/cognitive_model.py` |
-| Choose | Fixed rules pick the next strategy. | `tutoring/policy.py` |
-| Look up | Keyword search (BM25) finds teaching notes that fit the mistake. The model uses them to word the hint. | `knowledge.py` |
-| Teach | A built-in message, or one worded by a Groq text model. | `tutoring/tutor.py` |
-| Read reply | Maths is verified. Words are judged by the text model, or by simple word rules without a key. | `tutoring/replies.py` |
-
-The language model never picks the strategy, and in one-variable algebra it never decides whether maths is right. Its messages are checked before they are shown. If one contains the answer or the corrected line, or a question that states the idea it should draw out, a built-in message replaces it.
-
-The server stores nothing. The browser holds the session and sends it with each reply, so restarts on free hosting lose no data. It lasts until the tab is closed, so a refresh keeps it.
-
-### Teaching notes (RAG)
-
-Every instruction sent to the AI is in its own file in [`backend/app/prompts`](backend/app/prompts). The fallback hints that need no AI are in `backend/data`: `misconceptions.json` for algebra mistakes and `chapter_hints.json` for each of the 14 chapters.
-
-`backend/data/notes.json` and `chapter_notes.json` hold 51 short original notes on common mistakes and how to teach them, covering all 14 chapters. When the model words a hint, it gets the one or two notes that best fit, and the page shows which ones it says it used. The worked maths in the notes is checked by the tests. The notes have not been reviewed by a teacher.
-
-You can also add a private textbook index from NCERT Class 10 PDFs you have downloaded:
-
-```sh
-cd backend
-uv run --no-project --with pymupdf python build_index.py ../ncert-10
-```
-
-This indexes all 14 chapters and leaves out passages where fractions did not extract correctly. NCERT does not allow its books to be republished, so git ignores the PDFs and the index, and the deployed app uses only the original notes.
-
-There is no vector database. The tutor already knows the mistake and the skill, so keyword search is precise enough and needs no extra hosting.
-
-### Changes from the plan
-
-`docs/implementation-plan.md` suggested Streamlit. This uses Next.js and FastAPI instead. Session state lives in the browser rather than SQLite. The plan covered a small algebra topic, and this covers all 14 chapters. Groq replaces Gemini, with separate models for photos, checking, and wording algebra hints. `human_support` was added for when every strategy has been tried.
-
-## Why this approach
-
-| Option | Why it was or wasn't used |
+| Path | What it holds |
 | --- | --- |
-| LLM only | Quick to build, but its checking can't be inspected or relied on. |
-| Bayesian knowledge tracing | Suits one skill at a time. One algebra step often needs several. |
-| **Cognitive diagnosis (DINA)** | **Used.** It handles steps that need several skills and can be read as a small table. |
-| Deep knowledge tracing | Needs large amounts of student data. |
-| Reinforcement learning, bandits, POMDP | Need real outcomes to learn from. Fixed rules are a sensible start. |
+| `frontend/app` | The five pages |
+| `frontend/components` | The working, hints, photos and reasoning panel |
+| `backend/app/session.py` | The steps of a tutoring session |
+| `backend/app/mathematics` | The parser, exact checker, known mistakes and calculator |
+| `backend/app/general.py` | AI checking for every chapter |
+| `backend/app/diagnosis` | Causes of mistakes and skill estimates |
+| `backend/app/tutoring` | Choosing help, wording hints, reading replies and full working |
+| `backend/app/prompts` | Every instruction sent to the AI, one file each |
+| `backend/data` | Skills, teaching notes, built-in hints, practice questions and test cases |
 
-## The two students
-
-| Reply | Student A | Student B |
-| --- | --- | --- |
-| Start | Asked which terms the 2 multiplies | Asked the same question |
-| 1 | Explains the idea, so is asked to rewrite the line | Repeats the misconception, so gets an area diagram |
-| 2 | Corrects the line, so gets a new question | Repeats it again. The multiplication estimate is low, so reviews plain numbers |
-| 3 | Solves the new question | Corrects the line, so gets a new question |
-| 4 | | Makes the mistake again, so gets a shopping example. The skill is not marked as learned. |
-
-The replies are scripted and the starting estimates are set by hand in `backend/data/demo_scenarios.json`. The tutor's decisions are computed live. The demos never call the language model, so they are repeatable.
+The site uses Next.js, React and TypeScript. The backend uses FastAPI, Python and SymPy.
 
 ## Results
 
-### All chapters
+Run the tests with `uv run --no-project pytest` in `backend`. At the last run, 214 passed and one known problem, C24 below, failed as expected.
 
-On 24 cases across the 14 chapters, run once with `openai/gpt-oss-120b`, the tutor found the first wrong line in 15 of 15 and accepted 9 of 9 correct solutions. [All results](docs/chapter-results.md) are listed case by case.
+**All chapters.** On 24 cases, run once with the main model, the tutor found the first wrong line in 15 of 15 and accepted 9 of 9 correct solutions. It named the chapter in 22 of 24. This run was made before later changes to the AI instructions, so it needs repeating. [Case by case](docs/chapter-results.md).
 
-These are short, clean questions written by the author of the app, with one clear mistake each. Real work is messier, so expect lower accuracy. To repeat it, run `evaluate_chapters.py` with a key.
+**Algebra, compared with one AI prompt.** The same model got the question and working in a single prompt.
 
-### Algebra
+| 24 cases | Maths Tutor | AI alone |
+| --- | --- | --- |
+| First wrong line | 24 of 24 | 23 of 24 |
+| Type of mistake | 23 of 24 | 12 of 24 |
+| Cause claimed without support | 0 of 5 | 2 of 5 |
 
-On 24 hand-written cases, compared with a static LLM that gets the same question and working in one prompt:
+[Case by case](docs/evaluation-results.md).
 
-| System | First wrong line | Error category | Cause claimed without support |
-| --- | --- | --- | --- |
-| This tutor's rules | 24 of 24 | 23 of 24 | 0 of 5 |
-| Static LLM (`openai/gpt-oss-120b`) | 23 of 24 | 12 of 24 | 2 of 5 |
+The same person wrote the rules, the cases and the labels, which favours the tutor. Finding the wrong line was close to a tie, and some types of mistake are a matter of judgement. The questions are short and clean, so expect lower accuracy on real work. Teaching quality was not measured.
 
-[All results](docs/evaluation-results.md) are listed case by case.
+To repeat these, run `evaluate_chapters.py`, or `evaluate.py --static`, with a key. Without `--static`, the results file loses its AI column.
 
-Read these with care. The same author wrote the rules, the cases and the labels, which favours the rules. Finding the wrong line was close to a tie. Many of the LLM's category misses are between neighbouring labels, such as procedural and conceptual, where teachers might also disagree. It was one run with one short prompt. Tutoring quality was not compared.
-
-Running `evaluate.py` without `--static` rewrites the results file without the LLM column.
-
-## Limitations
+## Limits
 
 - Outside one-variable algebra, the AI can wrongly accept or reject a line. Proofs and geometry are the least certain, because there is little to recalculate.
-- Figures are read only as a description in words. A drawn construction or graph can't be checked.
-- The answer key for chapter questions travels with the session, so a student could find it in the browser's developer tools. The page doesn't show it.
-- Each chapter has only two practice questions.
-- The smaller model once wrote a hint with false maths in testing. Chapter hints now come only from the main model, or from built-in messages when it is at its limit. The smaller model can still check lines and judge replies then, which is less reliable.
-- Photo reading has been tried on one person's real handwriting, in two photos. Sideways photos were badly misread, so the page has buttons to turn and crop. Upright photos still had an occasional wrong character, and a misread line can look like a student's mistake, so every line should be compared with the photo.
-- Messages worded by the model were checked by eye on a few examples. Early ones gave the idea away, so the prompt was tightened and a check was added, but some may still hint too strongly.
+- Figures are read only as a description in words. Drawn graphs and constructions can't be checked.
+- Handwriting has been tried with one person's writing, in two photos. Single characters can be misread, so compare every line with the photo.
 - `3(x + 5)` to `3x + 8` is called a calculation slip, though the student may have added instead of multiplying (case C24).
-- Two mistakes in one line are usually reported as "not recognised".
-- Confidence, slip, guess and starting values are chosen by hand. The model has no notion of learning over time, so after several errors one correct answer barely moves it.
-- Without a key, replies in words are matched against short phrase lists and are easily misread.
-- The check for revealed answers catches equations and common phrasings, not every possible hint.
-- The vision model, `qwen/qwen3.8-27b`, is a Groq preview model and could be withdrawn at short notice. Set `GROQ_VISION_MODEL` to change it.
-- Groq's free plan allows 10 requests a minute and 100 a day for each model. In chapter work, a new question can use two requests to the main model, and a reply up to three, so the free plan covers roughly 35 to 50 a day. Past the limit, photos fail with a message and hints fall back to the built-in ones.
-- The teaching notes have a modest effect. In ten pairs of live hints, with and without notes, the wording was often similar. Some questions aimed more closely at the idea, and no measurement was made. The source shown under a hint is what the model reports using.
-- The call limit is shared by all visitors. A public launch would need limits per user.
+- Two mistakes in one line usually get no named cause.
+- Skill estimates use values chosen by hand. Treat them as rough guides, not scores.
+- The check for leaked answers catches equations and common phrases, not every strong hint.
+- No teacher has reviewed the notes, and no real students have used the tutor.
+- Each chapter has two practice questions.
+- Groq's free plan covers roughly 35 to 50 chapter checks or replies a day, shared by all visitors.
+- The photo model, `qwen/qwen3.8-27b`, is a preview and could be withdrawn. Set `GROQ_VISION_MODEL` to change it.
+
+## Ideas it builds on
+
+- [Modelling errors as faulty procedures](https://doi.org/10.1207/s15516709cog0202_4), used to find the cause of a mistake
+- [Skill models where a line needs several skills](https://doi.org/10.1177/01466210122032064), used for the estimates
+- [Evidence for tutoring at the level of steps](https://doi.org/10.1080/00461520.2011.611369)
+- [Evidence that AI without safeguards can harm learning](https://doi.org/10.1073/pnas.2422633122)
+
+## Data and privacy
+
+The server stores nothing. The session stays in the browser tab and is cleared when the tab closes. Photos, questions and replies can be sent to Groq, so leave names and faces out of photos.
+
+The expected answer travels with the session, so a student could find it with browser developer tools. The page doesn't show it.
 
 ## Next
 
-1. Test photo reading on real handwriting, with permission.
-2. Have teachers label student work that the rules' author hasn't seen.
-3. Fit slip and guess values to that data.
-4. Compare strategies with real students, under proper consent and child-data safeguards.
+1. Test photo reading on handwriting from many people, with permission.
+2. Ask teachers to label student work the author hasn't seen.
+3. Set the skill model's values from that data.
+4. Compare types of help with real students, with consent and safeguards for children's data.
