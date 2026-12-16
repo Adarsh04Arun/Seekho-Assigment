@@ -1,0 +1,25 @@
+[
+  {
+    "id": "student-a", "name": "Student A",
+    "summary": "Has partly learned the distributive property.",
+    "prior": {"S1": 0.85, "S2": 0.6, "S3": 0.75, "S4": 0.65, "S5": 0.7, "S6": 0.65},
+    "question": "2(x + 3) = 14", "steps": ["2x + 3 = 14"],
+    "replies": [
+      "Oh, the 2 has to multiply both the x and the 3.",
+      "2x + 6 = 14",
+      "3x + 12 = 27\n3x = 15\nx = 5"
+    ]
+  },
+  {
+    "id": "student-b", "name": "Student B",
+    "summary": "Is less sure of the distributive property and of multiplication.",
+    "prior": {"S1": 0.45, "S2": 0.35, "S3": 0.55, "S4": 0.45, "S5": 0.45, "S6": 0.4},
+    "question": "2(x + 3) = 14", "steps": ["2x + 3 = 14"],
+    "replies": [
+      "Just the x, because it is next to the 2.",
+      "I still get 2x + 3 = 14",
+      "3 times 12 is 36, and 30 + 6 is 36. So 2x + 6 = 14",
+      "3x + 4 = 27"
+    ]
+  }
+]

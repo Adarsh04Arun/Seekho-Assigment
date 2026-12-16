@@ -1,0 +1,142 @@
+{
+  "partial_distribution": {
+    "title": "Multiplied only part of the bracket",
+    "category": "conceptual", "skills": ["S2", "S1"],
+    "explanation": "The number outside the bracket appears to have multiplied only one of the terms inside it.",
+    "socratic_question": "Look at {prev}. Which terms does the number outside the bracket multiply?",
+    "small_hint": "Compare {prev} with your next line. Check what happened to each term in the bracket.",
+    "visual_explanation": "Think of the bracket as the width of a rectangle, split into two parts. The number outside is its height. What goes inside each part? Fill in every part, then rewrite your line.",
+    "analogous_example": "Try it with shopping. 4 friends each buy 1 pen and 5 stickers. How many pens and how many stickers is that altogether? Now use the same idea on {prev}.",
+    "prerequisite_review": "Let's step back to plain numbers. Work out 3 × (10 + 2) by adding first. Then try 3 × 10 + 2, and 3 × 10 + 3 × 2. Which one matches? Use what you find on {prev}.",
+    "understands": ["\\bboth\\b", "\\beach\\b", "\\beverything\\b", "\\bevery term\\b", "\\ball (of )?(the )?terms\\b", "\\bx and (also )?(the )?\\d", "\\bnot (only|just)\\b"],
+    "confirms": ["\\bnot both\\b", "\\b(only|just)\\b.*\\b(x|first|one|[a-z])\\b", "\\bthe first (one|term)\\b", "\\b(3|number|second|other)\\b.*\\b(stays|same|alone)\\b"]
+  },
+  "sign_distribution": {
+    "title": "Lost a minus sign when opening a bracket",
+    "category": "sign", "skills": ["S4", "S2"],
+    "explanation": "The minus sign in front of the bracket appears to have changed only the first term inside it.",
+    "socratic_question": "In {prev}, there is a minus in front of the bracket. Which terms inside does it affect?",
+    "small_hint": "Check the sign of each term after you open the bracket in {prev}.",
+    "visual_explanation": "Draw an arrow from the minus sign to every term inside the bracket. Write the new sign at the end of each arrow. Then rewrite the line.",
+    "analogous_example": "You have ₹100 and spend (₹30 + ₹20). Do you take away the 30 only, or both amounts? Now use the same idea on {prev}.",
+    "prerequisite_review": "Try plain numbers. Work out 10 − (4 + 3) by adding first. Then compare 10 − 4 + 3 with 10 − 4 − 3. Which one matches? Use that on {prev}.",
+    "understands": ["\\bboth\\b", "\\beach\\b", "\\beverything\\b", "\\bevery term\\b", "\\ball (of )?(the )?(terms|signs)\\b", "\\bnot (only|just)\\b"],
+    "confirms": ["\\bnot both\\b", "\\b(only|just)\\b", "\\bthe first (one|term)\\b"]
+  },
+  "square_of_sum": {
+    "title": "Squared each term separately",
+    "category": "conceptual", "skills": ["S6", "S2"],
+    "explanation": "The bracket appears to have been squared by squaring each term on its own, which leaves out the middle product.",
+    "socratic_question": "What does the small 2 in {prev} tell you to multiply by what?",
+    "small_hint": "Write the squared bracket in {prev} as two brackets side by side before you expand.",
+    "visual_explanation": "Draw a square. Split its top edge and its left edge into the two terms from the bracket. How many regions are inside? Write the area of each one.",
+    "analogous_example": "Test the idea with numbers: is (2 + 5)² the same as 2² + 5²? Work out both, then look at {prev} again.",
+    "prerequisite_review": "Let's practise multiplying two brackets. In (a + b)(c + d), how many separate products are there? List them, then return to {prev}.",
+    "understands": ["\\b(itself|twice|two brackets|middle term|four)\\b"],
+    "confirms": ["\\bsquare (each|both)\\b", "\\beach (one|term)\\b"]
+  },
+  "combine_unlike_terms": {
+    "title": "Added a number to a variable term",
+    "category": "conceptual", "skills": ["S6", "S3"],
+    "explanation": "A plain number appears to have been added to a term containing the variable.",
+    "socratic_question": "In {prev}, which terms are the same kind, so that they can be added together?",
+    "small_hint": "In {prev}, sort the terms into two groups: those with the variable and those without.",
+    "visual_explanation": "Draw a box for each variable and a dot for each 1. Sketch one side of {prev} that way. Can a dot be counted as a box?",
+    "analogous_example": "You have 2 bags of marbles and 3 loose marbles. Is that 5 bags? Use the same idea on {prev}.",
+    "prerequisite_review": "Try the number 10 in place of the variable. Is 2 × 10 + 3 the same as 5 × 10? What does that tell you about {prev}?",
+    "understands": ["\\b(different|not the same|unlike|can't|cannot|can not)\\b"],
+    "confirms": ["\\b(all|both) (of them|can)\\b"]
+  },
+  "transpose_sign": {
+    "title": "Moved a term without changing its sign",
+    "category": "sign", "skills": ["S5", "S4"],
+    "explanation": "A term appears to have moved across the equals sign and kept its old sign.",
+    "socratic_question": "From {prev}, you removed a term from one side. What did you do to both sides to remove it?",
+    "small_hint": "In {prev}, name the operation that cancels the term you moved. Then do that same operation to the other side.",
+    "visual_explanation": "Picture {prev} as a balance scale. Take something off one pan. What must happen to the other pan to keep it level?",
+    "analogous_example": "A bag plus 3 marbles weighs the same as 10 marbles. You take the 3 marbles off. What do you do to the other side? Use the same idea on {prev}.",
+    "prerequisite_review": "Start with the true statement 5 + 3 = 8. Remove the 3 from the left. What must the right side become so that it is still true? Now try {prev} again.",
+    "understands": ["\\b(subtract|minus|take away|take off|add|opposite|same)\\b.*\\b(both|other)\\b", "\\bboth sides\\b", "\\bopposite\\b", "\\bsign (changes|flips)\\b"],
+    "confirms": ["\\b(just|only)\\b.*\\bmove", "\\bmoved? it\\b"]
+  },
+  "one_sided_operation": {
+    "title": "Changed only one side of the equation",
+    "category": "procedural", "skills": ["S5", "S3"],
+    "explanation": "A term appears to have been removed from one side while the other side stayed the same.",
+    "socratic_question": "Compare {prev} with your next line. What changed on the left, and what changed on the right?",
+    "small_hint": "Whatever you do to one side of {prev}, do to the other side as well.",
+    "visual_explanation": "Picture {prev} as a balance scale. You took something off one pan only. What happens to the scale, and how do you level it?",
+    "analogous_example": "Two friends have the same amount of money. One of them spends ₹6. What must the other do for the amounts to match again? Use that on {prev}.",
+    "prerequisite_review": "Start with 4 + 6 = 10. Remove the 6 from the left only. Is it still true? What fixes it? Now try {prev} again.",
+    "understands": ["\\bboth sides\\b", "\\bother side\\b.*\\b(too|also|as well)\\b", "\\bsame (thing )?(to|on)\\b"],
+    "confirms": ["\\b(only|just)\\b", "\\bnothing\\b"]
+  },
+  "coefficient_isolation": {
+    "title": "Did not undo the multiplication correctly",
+    "category": "procedural", "skills": ["S5", "S1"],
+    "explanation": "The number multiplying the variable appears to have been removed with the wrong operation.",
+    "socratic_question": "In {prev}, what operation joins the number and the variable? Which operation undoes it?",
+    "small_hint": "In {prev}, the number next to the variable means multiply. Think about how to undo that on both sides.",
+    "visual_explanation": "Draw a bar for the variable side of {prev} and split it into equal parts, one for each variable. The whole bar equals the other side. How big is one part?",
+    "analogous_example": "5 identical pens cost ₹40. How do you find the cost of one pen? Use the same operation on {prev}.",
+    "prerequisite_review": "Fill the gap: 4 × ? = 20. What did you do with 4 and 20 to find it? Do the same with {prev}.",
+    "understands": ["\\bdivid", "\\bdivision\\b"],
+    "confirms": ["\\b(subtract|minus|take away)\\b"]
+  },
+  "lost_solution": {
+    "title": "A solution is missing",
+    "category": "incomplete_reasoning", "skills": ["S5", "S4"],
+    "explanation": "The line is true for one solution, but the previous line has another solution as well.",
+    "socratic_question": "Your value works in {prev}. Is there any other value that also works?",
+    "small_hint": "Try a negative value in {prev}.",
+    "visual_explanation": "Draw a number line and mark your solution. Test points on the other side of zero in {prev}. Does another one work?",
+    "analogous_example": "Which numbers give 25 when you square them? Count carefully, then look at {prev} again.",
+    "prerequisite_review": "Work out 3 × 3 and (−3) × (−3). What do you notice? Use that on {prev}.",
+    "understands": ["\\b(negative|minus|two)\\b"],
+    "confirms": ["\\b(only|no other)\\b"]
+  },
+  "sign_slip": {
+    "title": "A sign changed unexpectedly",
+    "category": "sign", "skills": ["S4"],
+    "explanation": "One term has the opposite sign from the one expected.",
+    "socratic_question": "Go from {prev} to your next line and say each sign aloud. Where does a sign change, and why?",
+    "small_hint": "Check the plus and minus signs between {prev} and your next line.",
+    "visual_explanation": "Draw a number line for the number part of {prev}. Start at the first number and show the move as an arrow. Which way does it go?",
+    "analogous_example": "The temperature is 4°C and falls by 9 degrees. What is it now? Use the same care with signs on {prev}.",
+    "prerequisite_review": "Work these out: 3 − 8, −3 + 8, −3 − 8. Then return to {prev}.",
+    "understands": [], "confirms": []
+  },
+  "arithmetic_slip": {
+    "title": "Possible calculation slip",
+    "category": "arithmetic", "skills": ["S1"],
+    "explanation": "The method looks reasonable, but one number does not work out. This may be a slip rather than a gap in understanding.",
+    "socratic_question": "How did you get from {prev} to your next line? Tell me the calculation you did.",
+    "small_hint": "Your method looks fine. Recheck the calculation between {prev} and your next line.",
+    "visual_explanation": "Write the calculation from {prev} out as a column sum or an array of dots, and count it again.",
+    "analogous_example": "Split the calculation into easier parts, the way 13 − 5 is 13 − 3 − 2. Try that on {prev}.",
+    "prerequisite_review": "Let's check the number facts. Write the calculation from {prev} on its own, then check it with the reverse operation.",
+    "understands": [], "confirms": []
+  },
+  "incomplete": {
+    "title": "Correct so far, not finished",
+    "category": "incomplete_reasoning", "skills": ["S5"],
+    "explanation": "Every line that could be checked is correct, but the solution is not finished.",
+    "socratic_question": "Everything up to {prev} is correct. What would you do next, and why?",
+    "small_hint": "Everything up to {prev} is correct. What is still in the way of a final answer?",
+    "visual_explanation": "Write {prev} and circle everything that is not the variable on its own. Which one would you remove first?",
+    "analogous_example": "To undo putting on socks and then shoes, you take the shoes off first. Which operation in {prev} should be undone first?",
+    "prerequisite_review": "Write down the operation that undoes each of these: + 4, − 4, × 4, ÷ 4. Which one helps with {prev}?",
+    "understands": [], "confirms": []
+  },
+  "unknown": {
+    "title": "Change not recognised",
+    "category": "unknown", "skills": ["S5"],
+    "explanation": "This line does not follow from the one before it, but there is not enough evidence to say why.",
+    "socratic_question": "Can you tell me how you got from {prev} to your next line?",
+    "small_hint": "Go from {prev} one small change at a time, with a new line for each change.",
+    "visual_explanation": "Write {prev} and, underneath, show only the one thing you changed first. What does that line look like?",
+    "analogous_example": "Pick an easy number for the variable and put it into {prev} and into your next line. Do they behave the same way?",
+    "prerequisite_review": "Let's take one step only. From {prev}, what single operation could you do to both sides?",
+    "understands": [], "confirms": []
+  }
+}
