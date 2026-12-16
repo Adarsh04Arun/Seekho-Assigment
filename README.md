@@ -12,6 +12,42 @@ The site has five pages:
 - **Design:** one mistake followed through the tutor, and how the AI agent is orchestrated.
 - **Docs:** market research, how it works, technical details, results and limits.
 
+## The approach
+
+The obvious way to build this is to send the photo to an AI model and ask it to explain the mistake. I didn't do that, for four reasons:
+
+- **It tends to give too much away.** Once a student has read the full solution, there's little left for them to work out.
+- **It can be wrong and still sound sure.** A student who is already confused has no way to tell.
+- **It guesses the cause.** On my 24 algebra cases, one AI prompt found the wrong line almost every time (23 of 24), but got the type of mistake right in only 12.
+- **It doesn't check that anything was learned.** "Oh, I get it" is easy to say.
+
+So I split the job up. Code checks what can be checked exactly. AI does what code can't: read handwriting, judge the other chapters and word the hints. Fixed rules decide what help to give, and change it when it isn't working. The student isn't done until they solve a new question with no hints.
+
+## Two students, one mistake
+
+Both students write `2x + 3 = 14` after `2(x + 3) = 14`. You can step through them on the **Example** page. The students are simulated and their replies are scripted, but the tutor works out each response as it goes.
+
+**Student A gets it quickly**
+
+| The student says | What the tutor does |
+| --- | --- |
+| `2x + 3 = 14` | Asks which terms the 2 multiplies |
+| "Oh, the 2 has to multiply both the x and the 3." | Doesn't explain further. Asks them to rewrite the line |
+| `2x + 6 = 14` | Sets a new question, `3(x + 4) = 27`, with no hints |
+| `3x + 12 = 27`, `3x = 15`, `x = 5` | Done. The idea carried over |
+
+**Student B stays confused**
+
+| The student says | What the tutor does |
+| --- | --- |
+| `2x + 3 = 14` | Asks the same first question |
+| "Just the x, because it is next to the 2." | The question didn't work, so it switches to a picture: the bracket as a rectangle in two parts |
+| "I still get 2x + 3 = 14" | Multiplication looks weak too, so it steps back to plain numbers: `3 × (10 + 2)` |
+| "3 times 12 is 36, and 30 + 6 is 36. So 2x + 6 = 14" | The line is fixed, but that isn't proof. Sets the same new question, with no hints |
+| `3x + 4 = 27` | The mistake is back, so it tries again with a shopping example |
+
+Student B is still learning when the example ends, and the tutor doesn't pretend otherwise. In a real session, once the hints run out it shows the full working and sets a similar question. If it can't prepare working it trusts, it suggests showing the page to a teacher.
+
 ## Why this market
 
 - **Size:** [24.7 lakh students](https://www.deccanherald.com/education/cbse-class-10-result-declared-girls-continue-to-outperform-boys-with-9499-pass-rate-3969121) took the CBSE Class 10 exams in 2026.
@@ -36,7 +72,7 @@ Many AI maths tools write a solution for you. This one starts from yours, and on
 | **Guards the answer** | Guardrails check each AI hint before it is shown, including for the answer | The student still does the thinking |
 | **Asks for proof of learning** | Sets a new question without hints after a fix | Getting there with help isn't counted as learning |
 
-On 24 algebra cases, this got the type of mistake right in 23. The same AI model with a single prompt got 12. [Read the results with their limits](#results).
+On 24 algebra cases, this got the type of mistake right in 23. The same AI model with a single prompt got 12. [Read the results with their limits](#test-cases-and-results).
 
 ## How it works
 
@@ -139,11 +175,27 @@ Render's free service sleeps when idle, so the first visit can take about a minu
 
 The site uses Next.js, React and TypeScript. The backend uses FastAPI, Python and SymPy.
 
-## Results
+## Test cases and results
 
-Run the tests with `uv run --no-project pytest` in `backend`. At the last run, 242 passed and one known problem, C24 below, failed as expected.
+I wrote 48 cases: 24 for algebra and 24 across all 14 chapters. This is a sample:
 
-**All chapters.** On 24 cases, run once with the main model, the tutor found the first wrong line in 15 of 15 and accepted 9 of 9 correct solutions. It named the chapter in 22 of 24. I've changed the AI instructions since then, so this needs running again. [Case by case](docs/chapter-results.md).
+| Case | Question | Student's working | What should happen | Result |
+| --- | --- | --- | --- | --- |
+| C01 | `2(x+3)=14` | `x+3=7`, `x=4` | Accept a different but valid method | Pass |
+| C05 | `2(x+3)=14` | `2x=11` | Find the bracket mistake behind a skipped line | Pass |
+| C07 | `2x+6=14` | `2x=20`, `x=10` | Spot the sign mistake in line 1, not line 2 | Pass |
+| C12 | `5x+3=2x+9` | `7x=12` | Two mistakes at once, so don't claim a cause | Pass |
+| C20 | `2(x+3)=14` | `2x ? 3 ~ 14` | Admit it can't read the line | Pass |
+| **C24** | `3(x+5)=30` | `3x+8=30` | See that 3 and 5 were added, not multiplied | **Fail:** calls it a calculation slip |
+| G08 | 10th term of 2, 7, 12, ... | Uses n instead of n − 1 | Find the wrong line | Pass |
+| G16 | Tangent to a circle | Adds the squares instead of subtracting | Find the wrong line | Pass |
+| G23 | Exactly one head from two coins | Counts 3 outcomes, not 4 | Find the wrong line | Pass |
+
+Every case is listed in [algebra results](docs/evaluation-results.md) and [chapter results](docs/chapter-results.md).
+
+Run the tests with `uv run --no-project pytest` in `backend`. At the last run, 242 passed and one known problem, C24 above, failed as expected.
+
+**All chapters.** On 24 cases, run once with the main model, the tutor found the first wrong line in 15 of 15 and accepted 9 of 9 correct solutions. It named the chapter in 22 of 24. I've changed the AI instructions since then, so this needs running again.
 
 **Algebra, compared with one AI prompt.** The same model got the question and working in a single prompt.
 
@@ -153,13 +205,11 @@ Run the tests with `uv run --no-project pytest` in `backend`. At the last run, 2
 | Type of mistake | 23 of 24 | 12 of 24 |
 | Cause claimed without support | 0 of 5 | 2 of 5 |
 
-[Case by case](docs/evaluation-results.md).
-
 Don't read too much into these. The rules, the cases and the expected answers all came from this project, which favours the tutor. Finding the wrong line was close to a tie, and some types of mistake are a matter of judgement. The questions are short and tidy, and real homework isn't. None of this measures whether the tutor teaches well.
 
 To repeat these, run `evaluate_chapters.py`, or `evaluate.py --static`, with a key. Without `--static`, the results file loses its AI column.
 
-## Limits
+## Where it still fails
 
 - Outside one-variable algebra, the AI can pass a wrong line or reject a good one. I trust it least on proofs and geometry, where there is little to recalculate.
 - Figures are read only as a description in words. Drawn graphs and constructions can't be checked.
@@ -173,6 +223,13 @@ To repeat these, run `evaluate_chapters.py`, or `evaluate.py --static`, with a k
 - Groq's free plan covers roughly 35 to 50 chapter checks or replies a day, shared by all visitors.
 - The photo model, `qwen/qwen3.8-27b`, is a preview and could be withdrawn. Set `GROQ_VISION_MODEL` to change it.
 
+## What I'd do next
+
+1. Try photo reading on many people's handwriting, with their permission.
+2. Ask teachers to label real student work that I haven't seen.
+3. Use that data to replace the numbers I picked by hand.
+4. Find out which kinds of help work for real students, with consent and proper care for children's data.
+
 ## Ideas it builds on
 
 - [Modelling errors as faulty procedures](https://doi.org/10.1207/s15516709cog0202_4), used to find the cause of a mistake
@@ -185,10 +242,3 @@ To repeat these, run `evaluate_chapters.py`, or `evaluate.py --static`, with a k
 The server stores nothing. The session stays in the browser tab and is gone when the tab closes. Photos, questions and replies can go to Groq, so leave names and faces out of photos.
 
 The expected answer travels with the session. The page never shows it, but a determined student could dig it out with browser developer tools.
-
-## Next
-
-1. Try photo reading on many people's handwriting, with their permission.
-2. Ask teachers to label real student work that I haven't seen.
-3. Use that data to replace the numbers I picked by hand.
-4. Find out which kinds of help work for real students, with consent and proper care for children's data.
