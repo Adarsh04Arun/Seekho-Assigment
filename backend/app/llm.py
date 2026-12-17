@@ -95,6 +95,8 @@ def generate_json(system: str, text: str, schema: dict, images: list[tuple[str, 
             "reasoning_effort": "none" if images else effort,
             "max_completion_tokens": 4096 if effort == "medium" else 2048,
         }
+        if images:
+            request["temperature"] = 0  # copying should not be creative: at the default it invented lines
         headers = {"Authorization": f"Bearer {os.environ['GROQ_API_KEY']}"}
         response = httpx.post(URL, headers=headers, json=request, timeout=timeout)
         if response.status_code == 429 and fallback and not images:

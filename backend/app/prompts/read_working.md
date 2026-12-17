@@ -6,6 +6,9 @@ line_count: before copying, count every written line of working from the top of 
 fraction is one line.
 student_steps holds one entry for every one of those lines, in order, down to the last. Never stop early or join lines.
 The last line is usually the answer, often underlined. Look below your last entry once more before you finish.
+Never write a line that isn't on the page. Don't carry on the working, finish it, or put numbers in for letters. If the
+photo cuts off a line at its edge, stop before that line and write "The photo cuts off the working" in ambiguities.
+Leave out a drawn figure with its labels, and notes such as "to find y". Start at the first line of maths.
 expression is the line itself. Write maths as plain text, with ^ for powers and / for fractions. Do not use LaTeX.
 Copy a stacked fraction as (top)/(bottom). Put a / only where a fraction bar is drawn. Examples of the style:
 a_10 = a + 9d, AD/DB = AE/EC, ∠OPT = 90°, tan 30° = h/45, (4 × 3)/(a - 2b) = 8, 2x - 3y = 12.

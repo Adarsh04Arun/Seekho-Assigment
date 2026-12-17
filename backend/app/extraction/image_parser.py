@@ -52,7 +52,7 @@ def tidy(text: str) -> str:
     # The model sometimes escapes characters twice, as in "1/\\u221a2".
     text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), str(text))
     text = re.sub(r"[\x00-\x09\x0b-\x1f]", " ", text.replace("\\n", "\n").replace("^°", "°"))
-    return re.sub(r"^\s*(=>|⇒|→|∴)\s*", "", text).strip()
+    return re.sub(r"^\s*(=>|⇒|→|∴|>)\s*", "", text).strip()
 
 
 def tidy_line(text: str) -> str:
@@ -73,9 +73,14 @@ def extract(question: bytes, attempt: bytes) -> ExtractedProblem:
         WORKING_SCHEMA, images=[(image_type(attempt), attempt)])
     try:
         steps = [(tidy_line(s["expression"]), (s.get("explanation") or "")[:500] or None) for s in work["student_steps"]]
-        steps = [step for step in steps if step[0]][:20]
         ambiguities = [str(a)[:200] for a in [*asked["ambiguities"][:5], *work["ambiguities"][:5]]]
-        if int(work.get("line_count", 0)) > len(steps):
+        # The model sometimes lists this note as a line of working.
+        cut_off = any(re.search(r"\bphoto cuts off\b", text, re.I) for text in [*ambiguities, *(s[0] for s in steps)])
+        steps = [s for s in steps if s[0] and not re.search(r"\bphoto cuts off\b", s[0], re.I)][:20]
+        if cut_off:
+            ambiguities = [a for a in ambiguities if "cuts off" not in a.lower()]
+            ambiguities.insert(0, "The photo cuts off your working. Add the missing lines, or check what is here.")
+        elif int(work.get("line_count", 0)) > len(steps):
             ambiguities.insert(0, "Some lines of your working may be missing. Add any that aren't here.")
         for i, (text, _) in enumerate(steps, 1):
             if re.search(r"(?<![\d.])\d+\s+\d+(?![\d\s]*/)", text):  # a mixed number such as 2 1/2 is fine

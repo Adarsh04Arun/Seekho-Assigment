@@ -198,7 +198,7 @@ def test_working_is_read_without_showing_the_question(monkeypatch):
 
 @pytest.mark.parametrize("line,expected", [
     ("= 3/4", "= 3/4"), ("=> x = 4", "x = 4"), ("P(E) = 3/8 (1)", "P(E) = 3/8 (1)"), ("x = 2 ①", "x = 2"),
-    ("= 7 = 4 + 5x", "7 = 4 + 5x"), ("x = 0.6.", "x = 0.6"), ("x + y = 0.8 ····", "x + y = 0.8"),
+    ("= 7 = 4 + 5x", "7 = 4 + 5x"), ("x = 0.6.", "x = 0.6"), ("> b = y", "b = y"), ("x + y = 0.8 ····", "x + y = 0.8"),
 ])
 def test_tidying_a_line(line, expected):
     from app.extraction.image_parser import tidy_line
@@ -210,3 +210,14 @@ def test_numbers_side_by_side_are_pointed_out(monkeypatch, line, flagged):
     use_llm(monkeypatch, {"question_text": "Solve it", "question_expression": "", "confidence": 1, "ambiguities": [],
                           "student_steps": [{"expression": line}]})
     assert send_photos().json()["needs_student_confirmation"] is flagged
+
+
+@pytest.mark.parametrize("as_line", [True, False])
+def test_a_cut_off_photo_is_a_warning_not_a_line(monkeypatch, as_line):
+    note = "The photo cuts off the working"
+    use_llm(monkeypatch, {"question_text": "Find y", "question_expression": "", "confidence": 1, "line_count": 2,
+                          "ambiguities": [] if as_line else [note],
+                          "student_steps": [{"expression": "b = y"}] + ([{"expression": note}] if as_line else [])})
+    found = send_photos().json()
+    assert [s["expression"] for s in found["student_steps"]] == ["b = y"] and found["needs_student_confirmation"]
+    assert len(found["ambiguities"]) == 1 and "missing lines" in found["ambiguities"][0]
