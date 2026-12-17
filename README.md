@@ -191,7 +191,7 @@ I wrote 48 cases: 24 for algebra and 24 across all 14 chapters. This is a sample
 
 Every case is listed in [algebra results](docs/evaluation-results.md) and [chapter results](docs/chapter-results.md).
 
-Run the tests with `uv run --no-project pytest` in `backend`. At the last run, 242 passed and one known problem, C24 above, failed as expected.
+Run the tests with `uv run --no-project pytest` in `backend`. At the last run, 256 passed and one known problem, C24 above, failed as expected.
 
 **All chapters.** On 24 cases, run once with the main model, the tutor found the first wrong line in 15 of 15 and accepted 9 of 9 correct solutions. It named the chapter in 22 of 24. I've changed the AI instructions since then, so this needs running again.
 
@@ -211,7 +211,7 @@ To repeat these, run `evaluate_chapters.py`, or `evaluate.py --static`, with a k
 
 - Outside one-variable algebra, the AI can pass a wrong line or reject a good one. I trust it least on proofs and geometry, where there is little to recalculate.
 - Figures are read only as a description in words. Drawn graphs and constructions can't be checked.
-- Handwriting has been tried with one person's writing, in two photos. Single characters can be misread, so compare every line with the photo.
+- Handwriting has only been tried on a few photos. Numbers that are struck through, and the last lines of a long answer, are still misread or missed at times. The page points out what looks doubtful, but the student has to compare every line with the photo.
 - `3(x + 5)` to `3x + 8` is called a calculation slip, though the student may have added instead of multiplying (case C24).
 - Two mistakes in one line usually get no named cause.
 - I picked the skill model's values by hand, so treat the estimates as a rough guide and not a score.

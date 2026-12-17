@@ -8,22 +8,26 @@ from ..schemas import ExtractedProblem, MathStep
 
 CONFIRM_BELOW = 0.85
 
-SYSTEM = prompts.load("read_photos")
+READING = {"confidence": {"type": "number"}, "ambiguities": {"type": "array", "items": {"type": "string"}}}
 
-SCHEMA = {
+QUESTION = prompts.load("read_question")
+QUESTION_SCHEMA = {
+    "type": "object",
+    "properties": {"upright": {"type": "boolean"}, "question_text": {"type": "string"},
+                   "question_expression": {"type": "string"}, **READING},
+}
+
+WORKING = prompts.load("read_working")
+WORKING_SCHEMA = {
     "type": "object",
     "properties": {
-        "photos_upright": {"type": "boolean"},
-        "question_text": {"type": "string"},
-        "question_expression": {"type": "string"},
+        "upright": {"type": "boolean"},
+        "line_count": {"type": "integer"},  # asked first, so a line left out can be noticed
         "student_steps": {"type": "array", "items": {
             "type": "object",
             "properties": {"expression": {"type": "string"}, "explanation": {"type": "string"}},
             "required": ["expression", "explanation"]}},
-        "confidence": {"type": "number"},
-        "ambiguities": {"type": "array", "items": {"type": "string"}},
-    },
-    "required": ["photos_upright", "question_text", "question_expression", "student_steps", "confidence", "ambiguities"],
+        **READING},
 }
 
 
@@ -38,26 +42,52 @@ def image_type(data: bytes) -> str | None:
     return None
 
 
-def extract(question: bytes, attempt: bytes) -> ExtractedProblem:
-    raw = llm.generate_json(
-        SYSTEM, "The first photo is the question. The second photo is the student's working.", SCHEMA,
-        images=[(image_type(data), data) for data in (question, attempt)])
-    def tidy(text: str) -> str:
-        # The model sometimes escapes characters twice, as in "1/\\u221a2".
-        text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), str(text))
-        return re.sub(r"^\s*(=>|⇒|→|∴)\s*", "", text.replace("\\n", "\n").replace("^°", "°")).strip()
+def letters_in(question: str) -> list[str]:
+    """Single letters used in the maths, to tell a curly x from an n."""
+    text = re.sub(r"\([a-d]\)|\b[aA]\s+(?=[a-z]{2})", " ", question)
+    return sorted(set(re.findall(r"(?<![A-Za-z])[A-Za-z](?![A-Za-z])", text)))
 
+
+def tidy(text: str) -> str:
+    # The model sometimes escapes characters twice, as in "1/\\u221a2".
+    text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), str(text))
+    text = re.sub(r"[\x00-\x09\x0b-\x1f]", " ", text.replace("\\n", "\n").replace("^°", "°"))
+    return re.sub(r"^\s*(=>|⇒|→|∴)\s*", "", text).strip()
+
+
+def tidy_line(text: str) -> str:
+    line = re.sub(r"\s*(?:[—–]+\s*(?:\(\d\)|[①-⑨])|[①-⑨])\s*$", "", tidy(text))  # "x + y = 5 — (1)"
+    line = re.sub(r"\s*(?:[·•]+|(?<=\d)\.)$", "", line)
+    # Students often write "=" for "so". "= 7/x = 5" is a new equation, not more of the last line.
+    if line.startswith("=") and "=" in line[1:] and re.search(r"[A-Za-z]", line):
+        line = line[1:].strip()
+    return line
+
+
+def extract(question: bytes, attempt: bytes) -> ExtractedProblem:
+    """Read each photo on its own. Seeing both, the model "corrects" the working to match the question."""
+    asked = llm.generate_json(QUESTION, "Copy this question.", QUESTION_SCHEMA, images=[(image_type(question), question)])
+    letters = letters_in(tidy(asked.get("question_text", "")) + " " + tidy(asked.get("question_expression", "")))
+    work = llm.generate_json(
+        WORKING, "Copy this working." + (f" The question uses these letters: {', '.join(letters)}." if letters else ""),
+        WORKING_SCHEMA, images=[(image_type(attempt), attempt)])
     try:
-        ambiguities = [str(a)[:200] for a in raw["ambiguities"]][:20]
-        confidence = min(max(float(raw["confidence"]), 0), 1)
+        steps = [(tidy_line(s["expression"]), (s.get("explanation") or "")[:500] or None) for s in work["student_steps"]]
+        steps = [step for step in steps if step[0]][:20]
+        ambiguities = [str(a)[:200] for a in [*asked["ambiguities"][:5], *work["ambiguities"][:5]]]
+        if int(work.get("line_count", 0)) > len(steps):
+            ambiguities.insert(0, "Some lines of your working may be missing. Add any that aren't here.")
+        for i, (text, _) in enumerate(steps, 1):
+            if re.search(r"(?<![\d.])\d+\s+\d+(?![\d\s]*/)", text):  # a mixed number such as 2 1/2 is fine
+                ambiguities.append(f"Line {i} has two numbers side by side. Check it against your photo.")
+        confidence = min(max(min(float(asked["confidence"]), float(work["confidence"])), 0), 1)
         problem = ExtractedProblem(
-            question_text=tidy(raw["question_text"])[:1500],
-            question_expression=tidy(raw["question_expression"]),
-            student_steps=[MathStep(step_number=i, expression=tidy(s["expression"]),
-                                    explanation=(s.get("explanation") or "")[:500] or None)
-                           for i, s in enumerate(raw["student_steps"][:20], 1)],
+            question_text=tidy(asked["question_text"])[:1500],
+            question_expression=tidy(asked["question_expression"]),
+            student_steps=[MathStep(step_number=i, expression=text, explanation=note)
+                           for i, (text, note) in enumerate(steps, 1)],
             extraction_confidence=confidence, ambiguities=ambiguities,
-            photos_upright=bool(raw.get("photos_upright", True)))
+            photos_upright=bool(asked.get("upright", True) and work.get("upright", True)))
     except (AttributeError, KeyError, TypeError, ValueError, ValidationError) as error:
         raise llm.LLMUnavailable("The photos could not be turned into lines of working.") from error
 

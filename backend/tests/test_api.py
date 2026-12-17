@@ -69,7 +69,7 @@ def test_ambiguous_photos_ask_for_confirmation(monkeypatch, confidence, ambiguit
 
 
 def test_sideways_photo_is_flagged_and_escapes_are_cleaned(monkeypatch):
-    use_llm(monkeypatch, {"photos_upright": False, "question_text": "Solve", "question_expression": "",
+    use_llm(monkeypatch, {"upright": False, "question_text": "Solve", "question_expression": "",
                           "student_steps": [{"expression": "=> x \\u00d7 1/\\u221a2 = 3"}], "confidence": 0.95,
                           "ambiguities": []})
     found = send_photos().json()
@@ -174,3 +174,39 @@ def test_call_cap(monkeypatch):
     with pytest.raises(llm.LLMUnavailable):
         llm._take_slot()
     llm._calls.clear()
+
+
+def test_working_is_read_without_showing_the_question(monkeypatch):
+    """With both photos in one call, the model rewrote x + y as x/2 + y to match the question."""
+    calls = []
+
+    def fake(system, text, schema, images=()):
+        calls.append((text, len(images)))
+        if "question_text" in schema["properties"]:
+            return {"question_text": "If x/2 + y = 0.8, find a value.\n(a) 1", "question_expression": "",
+                    "confidence": 1, "ambiguities": []}
+        return {"line_count": 3, "confidence": 1, "ambiguities": [], "student_steps": [
+            {"expression": "x + y = 0.8 —— (1)"}, {"expression": "= 7/(2x + y) = 5"}]}
+    monkeypatch.setattr(llm, "configured", lambda: True)
+    monkeypatch.setattr(llm, "generate_json", fake)
+    found = send_photos().json()
+    assert [n for _, n in calls] == [1, 1]
+    assert "x, y" in calls[1][0] and "0.8" not in calls[1][0]
+    assert [s["expression"] for s in found["student_steps"]] == ["x + y = 0.8", "7/(2x + y) = 5"]
+    assert found["needs_student_confirmation"] and "may be missing" in found["ambiguities"][0]
+
+
+@pytest.mark.parametrize("line,expected", [
+    ("= 3/4", "= 3/4"), ("=> x = 4", "x = 4"), ("P(E) = 3/8 (1)", "P(E) = 3/8 (1)"), ("x = 2 ①", "x = 2"),
+    ("= 7 = 4 + 5x", "7 = 4 + 5x"), ("x = 0.6.", "x = 0.6"), ("x + y = 0.8 ····", "x + y = 0.8"),
+])
+def test_tidying_a_line(line, expected):
+    from app.extraction.image_parser import tidy_line
+    assert tidy_line(line) == expected
+
+
+@pytest.mark.parametrize("line,flagged", [("2 7 = 4 + 5x", True), ("2 1/2 = 2.5", False), ("Frequency: 4, 6", False)])
+def test_numbers_side_by_side_are_pointed_out(monkeypatch, line, flagged):
+    use_llm(monkeypatch, {"question_text": "Solve it", "question_expression": "", "confidence": 1, "ambiguities": [],
+                          "student_steps": [{"expression": line}]})
+    assert send_photos().json()["needs_student_confirmation"] is flagged

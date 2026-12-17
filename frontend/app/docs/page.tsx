@@ -128,7 +128,7 @@ export default function Docs() {
         <Section id="how">
           <p>The <Link href="/design">Design page</Link> walks through one real example. Here&apos;s the short version:</p>
           <ol className="steps">
-            <li><strong>Read</strong> An AI model copies the photos into text. It sometimes misreads, so the student looks over every line first.</li>
+            <li><strong>Read</strong> An AI model copies each photo into text. It reads the working without seeing the question, so it can&apos;t quietly fix the student&apos;s mistake to match. It still misreads at times, so the student looks over every line first.</li>
             <li><strong>Check</strong> Each line is compared with the ones before it, to find the first that doesn&apos;t follow.</li>
             <li><strong>Diagnose</strong> The tutor looks for a likely cause and says how sure it is. If it isn&apos;t sure, it asks.</li>
             <li><strong>Estimate</strong> Skill estimates go up or down with each piece of evidence.</li>
@@ -287,7 +287,7 @@ mastery(skill)     = share of the score where the skill is known`}</code></pre>
           <ul>
             <li>Outside one-variable algebra, the AI can pass a wrong line or reject a good one. Proofs and geometry are where I trust it least.</li>
             <li>It can&apos;t really see a figure, only a description of it in words. So it can&apos;t check a drawn graph or construction.</li>
-            <li>Photo reading has only been tried on one person&apos;s handwriting. Sideways photos get misread, and even upright ones can have a character wrong.</li>
+            <li>Photo reading has only been tried on a few handwritten photos. Sideways photos, numbers that are struck through and the last lines of a long answer can be misread or missed.</li>
             <li>Each chapter has two practice questions.</li>
             <li>The guardrails match patterns. They catch equations, wrong sums and common phrases, not every strong hint or wrong explanation.</li>
             <li>On the free AI plan, everyone shares roughly 35 to 50 chapter checks or replies a day.</li>

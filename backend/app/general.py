@@ -189,6 +189,9 @@ def read_reply(session: Session, reply: str, tutor_message: str) -> ReplyReading
     def squash(text: str) -> str:
         return re.sub(r"[\s*×]", "", normalise(text).lower())
 
+    def same(a: str, b: str) -> bool:
+        return bool(b) and re.sub(r"\((\w+/\w+)\)", r"\1", squash(a)) == re.sub(r"\((\w+/\w+)\)", r"\1", squash(b))
+
     rows = [row for row in reply.replace(";", "\n").split("\n") if "=" in row]
     for row in rows:
         true, used = check_line(row, key.values)
@@ -205,8 +208,9 @@ def read_reply(session: Session, reply: str, tutor_message: str) -> ReplyReading
     before = squash(session.current_question + session.working_line)
     for row in rows:
         true, used = check_line(row, key.values)
-        if fixing and squash(row) not in before and (
-                squash(row) == squash(key.corrected_line) or (true and used and key.values_solved_by_code)):
+        # A line miscopied from the question is fixed by writing what the question says, so that one isn't "copying".
+        fixed = same(row, key.corrected_line) and not same(row, session.working_line)
+        if fixing and (fixed or (squash(row) not in before and true and used and key.values_solved_by_code)):
             return ReplyReading("correct", f"Wrote {row.strip()[:200]}", "math check", last_correct=row.strip()[:200])
 
     raw = llm.generate_json(REPLY, "\n".join([

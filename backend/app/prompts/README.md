@@ -4,7 +4,8 @@ These are the fixed instructions sent to the AI models. The code adds the questi
 
 | File | What it does | Used in |
 | --- | --- | --- |
-| `read_photos.md` | Copies the question and working from photos | `extraction/image_parser.py` |
+| `read_question.md` | Copies the question from its photo | `extraction/image_parser.py` |
+| `read_working.md` | Copies the working, without seeing the question | `extraction/image_parser.py` |
 | `check_working.md` | Checks each line, for any chapter | `general.py` |
 | `judge_reply.md` | Judges a student's reply, for any chapter | `general.py` |
 | `explain_solution.md` | Writes the full working for a stuck student | `general.py` |

@@ -62,6 +62,15 @@ def _strict(schema):
     return result
 
 
+def _short_wait(response: httpx.Response) -> float:
+    """Seconds until Groq has room again, or 0 if that is too long to keep a student waiting."""
+    try:
+        wait = float(response.headers.get("retry-after", 0)) + 0.5
+    except ValueError:
+        return 0
+    return wait if 0.5 < wait <= 20 else 0
+
+
 def generate_json(system: str, text: str, schema: dict, images: list[tuple[str, bytes]] = (),
                   timeout: float = 45, effort: str = "low", wording: bool = False, fallback: bool = True) -> dict:
     """images are (media type, bytes) pairs. They switch the call to the vision model.
@@ -92,6 +101,10 @@ def generate_json(system: str, text: str, schema: dict, images: list[tuple[str, 
             # Limits are counted per model, so the other one may still have room.
             request["model"] = model() if use == wording_model() else wording_model()
             log.warning("%s is at its limit, trying %s", use, request["model"])
+            response = httpx.post(URL, headers=headers, json=request, timeout=timeout)
+        if response.status_code == 429 and images and (wait := _short_wait(response)):
+            # Two photos are read one after the other, which can touch the limit on tokens a minute.
+            time.sleep(wait)
             response = httpx.post(URL, headers=headers, json=request, timeout=timeout)
         response.raise_for_status()
         data = json.loads(response.json()["choices"][0]["message"]["content"])

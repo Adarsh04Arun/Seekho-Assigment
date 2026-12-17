@@ -280,3 +280,17 @@ def test_plain_algebra_still_uses_the_exact_checker(monkeypatch):
 def test_key_guard(text, leaks):
     key = AnswerKey(chapter=10, corrected_line="PT^2 = 100 - 36 = 64", final_answer="8 cm")
     assert reveals_key(text, key, "P is 10 cm from O. PT^2 = 100 + 36") is leaks
+
+
+@pytest.mark.parametrize("reply_text", ["x/2 + y = 0.8", "(x/2) + y = 0.8"])
+def test_fixing_a_miscopied_line_is_accepted_at_once(monkeypatch, reply_text):
+    session = begin(monkeypatch, "If x/2 + y = 0.8 and 7/(x + y/2) = 10, find x + y.", ["x + y = 0.8"], wrong=1,
+                    reply="understands", then=[{}], corrected_line="x/2 + y = 0.8", final_answer="1")
+    session = respond(session, reply_text)
+    assert session.phase == "transfer" and session.original_corrected
+
+
+def test_repeating_the_wrong_line_is_not_a_fix(monkeypatch):
+    session = begin(monkeypatch, "If x/2 + y = 0.8 and 7/(x + y/2) = 10, find x + y.", ["x + y = 0.8"], wrong=1,
+                    reply="unclear", corrected_line="x/2 + y = 0.8", final_answer="1")
+    assert respond(session, "x + y = 0.8").phase == "tutoring"
