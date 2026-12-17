@@ -8,12 +8,12 @@ export const metadata: Metadata = {
 };
 
 const SECTIONS = [
-  ["overview", "Overview"], ["market", "Market research"], ["how", "How it works"], ["checking", "Checking the maths"], ["teaching", "Choosing the help"],
+  ["story", "Where the idea came from"], ["overview", "What I built"], ["market", "Market research"], ["how", "How it works"], ["checking", "Checking the maths"], ["teaching", "Choosing the help"],
   ["skills", "Estimating skills"],
   ["stack", "Tech stack"], ["code", "Code structure"], ["api", "API"], ["session", "Session data"], ["algorithms", "Algorithms"],
   ["models", "AI models and settings"], ["security", "Security"],
   ["results", "Test results"],
-  ["limits", "Known limits"], ["privacy", "Data and privacy"], ["next", "What's next"],
+  ["challenges", "What went wrong along the way"], ["limits", "Where it still fails"], ["privacy", "Data and privacy"], ["next", "What's next"],
 ] as const;
 
 function Section({ id, children }: { id: (typeof SECTIONS)[number][0]; children: ReactNode }) {
@@ -32,19 +32,11 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
 }
 
 const FACTS = [
-  ["24.7 lakh", "students took the CBSE Class 10 exams in 2026. State boards add more.", "Deccan Herald, 2026", "https://www.deccanherald.com/education/cbse-class-10-result-declared-girls-continue-to-outperform-boys-with-9499-pass-rate-3969121"],
-  ["37%", "was the average maths score in Class 9, the lowest of four subjects in a national survey.", "PARAKH 2024, via Careers360", "https://news.careers360.com/parakh-rashtriya-sarvekshan-result-2024-state-govt-schools-sc-st-far-behind-class-3-6-9-maths-science-language-evs-exam-survey"],
-  ["27%", "of school students take private coaching. Urban families spend an average of ₹3,988 per student a year on it.", "Government education survey, 2025", "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2160863"],
-  ["Almost 90%", "of rural 14 to 16 year olds have a smartphone at home. Of those who can use one, 57% had studied on it in the past week.", "ASER 2024", "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/feb/doc202524496701.pdf"],
+  ["24.7 lakh", "students sat the CBSE Class 10 exams in 2026", "Deccan Herald", "https://www.deccanherald.com/education/cbse-class-10-result-declared-girls-continue-to-outperform-boys-with-9499-pass-rate-3969121"],
+  ["37%", "was the average Class 9 maths score in a national survey", "PARAKH 2024, via Careers360", "https://news.careers360.com/parakh-rashtriya-sarvekshan-result-2024-state-govt-schools-sc-st-far-behind-class-3-6-9-maths-science-language-evs-exam-survey"],
+  ["27%", "of school students take private coaching", "Government survey, 2025", "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2160863"],
+  ["Almost 90%", "of rural 14 to 16 year olds have a smartphone at home", "ASER 2024", "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/feb/doc202524496701.pdf"],
 ] as const;
-
-const RIVALS: [string, string, string, string][] = [
-  ["Photomath", "https://support.google.com/photomath/answer/14328660?hl=en", "Scans a problem and shows how to solve it, step by step", "Starts from the student's attempt, not the problem"],
-  ["ChatGPT study mode", "https://openai.com/index/chatgpt-study-mode/", "Guides a student through a problem. OpenAI says it can be inconsistent and make mistakes", "Recalculates the numbers in code, and picks the help by fixed rules"],
-  ["Gemini Guided Learning", "https://blog.google/outreach-initiatives/education/guided-learning/", "Teaches any topic with questions, images, videos and quizzes", "Does one job: finding and fixing a mistake in Class 10 maths"],
-  ["Khanmigo", "https://khanmigo.ai/pricing", "A tutor that doesn't give the answer, at $4 a month for learners", "Built around the Class 10 chapters"],
-  ["PhysicsWallah AI Guru", "https://www.businesstoday.in/technology/story/why-physicswallah-believes-it-can-beat-openai-google-in-indias-ai-tutor-race-534212-2026-06-01", "Answers questions and evaluates answer sheets for a very large student base", "Follows one mistake until the student can solve a new question"],
-];
 
 const code = (text: string) => <code>{text}</code>;
 
@@ -90,9 +82,14 @@ export default function Docs() {
       <article>
         <h1 className="title">How I built Maths Tutor</h1>
 
+        <Section id="story">
+          <p>When I was preparing for JEE in 2021-22, I used Doubtnut and Brainly. If I got stuck on a question, that&apos;s where I went. On Doubtnut you send a photo and get a video solution. On Brainly, there&apos;s a good chance someone has already answered it.</p>
+          <p>I still like both ideas, and starting from a photo comes straight from them. But they answer the question. They don&apos;t look at what you tried. You can watch a perfect solution, nod along, and still not know which of your own lines went wrong.</p>
+          <p>That&apos;s the part I wanted to build. Not another place to get the answer, but something that looks at your attempt and says: it was fine up to here, now look at this line again.</p>
+        </Section>
+
         <Section id="overview">
-          <p>When you get a maths question wrong, the correct answer doesn&apos;t help much. You want to know where you went wrong, and why.</p>
-          <p>Most AI solvers skip that part. They hand over a neat solution, which may not even be right, and the student still doesn&apos;t know what they misunderstood. So I built a tutor for Class 10 that starts from the student&apos;s own working. It&apos;s a working prototype, not a finished product.</p>
+          <p>It&apos;s a tutor for Class 10 maths that starts from the student&apos;s own working. It finds the first line that goes wrong, gives a hint, and changes its approach if the hint doesn&apos;t help. It&apos;s a working prototype, not a finished product.</p>
           <p>I made three bets early on, and the rest of the design follows from them:</p>
           <ul>
             <li>Start at the first line that doesn&apos;t follow. Everything after it may just be carrying the same mistake.</li>
@@ -102,27 +99,15 @@ export default function Docs() {
         </Section>
 
         <Section id="market">
-          <p>A lot of students find Class 10 maths hard, many families already pay for help, and most teenagers have a smartphone at home. These are the numbers I found:</p>
+          <p>Lots of students find maths hard, plenty of families already pay for help, and most teenagers have a phone at home.</p>
           <ul className="facts">
             {FACTS.map(([figure, text, source, url]) => (
               <li key={figure}><strong>{figure}</strong><p>{text}</p><a className="small" href={url} target="_blank" rel="noreferrer">{source}</a></li>
             ))}
           </ul>
-          <h3>Who it&apos;s for</h3>
-          <p>Picture a Class 10 student practising at home. They&apos;ve tried a question, got it wrong, and there&apos;s nobody around to ask which step failed. That&apos;s who this is for.</p>
-          <h3>What students can use today</h3>
-          <Table head={["Product", "What it offers", "Where Maths Tutor focuses"]} rows={RIVALS.map(([name, url, offers, focus]) => [
-            <a key={name} href={url} target="_blank" rel="noreferrer">{name}</a>, offers, focus,
-          ])} />
-          <p className="small">I took this from each company&apos;s own pages and press coverage in December 2026. I haven&apos;t tested the products side by side, and some may do more than I&apos;ve listed.</p>
-          <h3>The opening</h3>
-          <p>Getting a solution is easy now, and AI tutors that guide you are becoming common too. What I wanted to get right is smaller: the moment just after a wrong answer. Which line failed? Why? And can the student now do one alone?</p>
-          <h3>What I don&apos;t know yet</h3>
-          <ul>
-            <li>Will students bother to type or photograph their working, and not just the question?</li>
-            <li>Does finding their mistake bring them back more than a full solution would?</li>
-            <li>Who would pay for it: families, schools, or a learning app that adds it as a feature?</li>
-          </ul>
+          <p>There are good tools already. <a href="https://support.google.com/photomath/answer/14328660?hl=en" target="_blank" rel="noreferrer">Photomath</a> shows you the steps. <a href="https://openai.com/index/chatgpt-study-mode/" target="_blank" rel="noreferrer">ChatGPT</a>, <a href="https://blog.google/outreach-initiatives/education/guided-learning/" target="_blank" rel="noreferrer">Gemini</a> and <a href="https://khanmigo.ai/pricing" target="_blank" rel="noreferrer">Khanmigo</a> can guide you through a problem, and <a href="https://www.businesstoday.in/technology/story/why-physicswallah-believes-it-can-beat-openai-google-in-indias-ai-tutor-race-534212-2026-06-01" target="_blank" rel="noreferrer">PhysicsWallah</a> has an AI that evaluates answer sheets. I went for something narrower: one wrong line, why it happened, and whether you can do the next one alone.</p>
+          <p>What I don&apos;t know yet is whether students will bother to photograph their working and not just the question. Everything here depends on that.</p>
+          <p className="small">Based on public pages and press coverage from December 2026. I haven&apos;t tested these products side by side.</p>
         </Section>
 
         <Section id="how">
@@ -283,16 +268,42 @@ mastery(skill)     = share of the score where the skill is known`}</code></pre>
           <p>Don&apos;t read too much into these. The rules, the questions and the expected answers all came from this project, which favours the tutor. The questions are also short and tidy, and real homework isn&apos;t. And none of this measures whether the tutor teaches well.</p>
         </Section>
 
+        <Section id="challenges">
+          <p>Most of these only showed up when I stopped using neat test questions and tried real photos and real confusion.</p>
+          <h3>The photo reader kept fixing the mistake</h3>
+          <p>This one worried me the most. A student had copied x/2 as x, and that was the whole mistake. But the AI could see the question too, so in some runs it quietly wrote x/2 and the mistake disappeared. Now it reads the working without ever seeing the question.</p>
+          <h3>Then it started making lines up</h3>
+          <p>One photo was cut off at the bottom, and the AI simply finished the solution by itself. In another run it invented a value for h. I turned its randomness down to zero and told it to stop where the page stops. Both photos then came out right, though I&apos;ve only repeated that twice each.</p>
+          <h3>The hints gave everything away</h3>
+          <p>Ask an AI for a hint and it loves to explain. Early on it just told the student the rule, and there was nothing left to think about. Now each type of hint has its own limits, and code checks every one before it&apos;s shown.</p>
+          <h3>It told a student they were wrong when they weren&apos;t</h3>
+          <p>In a trigonometry solution, it questioned a step that was perfectly valid. The main AI had hit its daily limit, a weaker one had taken over, and nothing was double-checking it. Now the weaker one can&apos;t call a line wrong unless the calculation agrees. Otherwise the tutor says it isn&apos;t sure.</p>
+          <h3>A stuck student hit a dead end</h3>
+          <p>I was so careful about not giving the answer that a student who was properly lost just got told to ask a teacher. That&apos;s not much of a tutor. Now the full working appears once the hints run out, followed by a similar question to try.</p>
+          <h3>The AI got the maths wrong too</h3>
+          <p>One hint repeated the exact mistake the student had made. That&apos;s why code recalculates what it can, and why the smaller model no longer writes hints for most chapters.</p>
+          <h3>I kept running out of AI</h3>
+          <p>The free plan has daily limits, and my own testing used them up more than once. I split the work across three models and wrote built-in hints, so the tutor still has something to say when the AI is unavailable.</p>
+          <h3>And once, it caught me</h3>
+          <p>I gave it one of my own solutions, about the height of a cloud and its reflection in a lake. It looked finished. The tutor stopped at the first line: I&apos;d measured to the cloud&apos;s own height and forgotten that the reflection is below the lake while I&apos;m standing above it. It was right.</p>
+        </Section>
+
         <Section id="limits">
-          <ul>
-            <li>Outside one-variable algebra, the AI can pass a wrong line or reject a good one. Proofs and geometry are where I trust it least.</li>
-            <li>It can&apos;t really see a figure, only a description of it in words. So it can&apos;t check a drawn graph or construction.</li>
-            <li>Photo reading has only been tried on a few handwritten photos. Sideways photos, numbers that are struck through and the last lines of a long answer can be misread or missed.</li>
-            <li>Each chapter has two practice questions.</li>
-            <li>The guardrails match patterns. They catch equations, wrong sums and common phrases, not every strong hint or wrong explanation.</li>
-            <li>On the free AI plan, everyone shares roughly 35 to 50 chapter checks or replies a day.</li>
-            <li>No real students have used it yet. That&apos;s the biggest gap.</li>
-          </ul>
+          <p>Quite a few places. Here&apos;s where I&apos;d be careful with it:</p>
+          <h3>Messy handwriting</h3>
+          <p>Crossed-out numbers, sideways photos and the last lines of a long answer still get misread or missed. The page warns about what looks doubtful, but it doesn&apos;t catch everything. If the text is wrong, the tutor can end up questioning a line the student got right. I&apos;ve only tried a handful of photos.</p>
+          <h3>Proofs and geometry</h3>
+          <p>A calculation can be checked. &quot;These triangles are similar because...&quot; can&apos;t, at least not by my code. So there it leans on the AI, and the AI can pass a bad line or reject a good one.</p>
+          <h3>Anything drawn</h3>
+          <p>It can&apos;t really see a figure, only a description of it in words. If the mistake is in the drawing itself, the tutor won&apos;t find it there. At best it notices when the equation comes out wrong.</p>
+          <h3>The real reason behind a mistake</h3>
+          <p>If someone writes 3(x + 5) as 3x + 8, did they slip, or did they add instead of multiply? My tutor calls it a slip. I think it&apos;s the second one. I left that test failing on purpose, because tuning the rules to pass one case would only make my results look better than they are.</p>
+          <h3>Hints that say too much</h3>
+          <p>The guardrails catch equations, wrong sums and common phrases. They don&apos;t catch a hint that gives the idea away in clever wording. In one test it asked whether to use &quot;just the cloud&apos;s height or the height plus the point&apos;s elevation&quot;, which is pretty much the answer.</p>
+          <h3>Busy days</h3>
+          <p>On the free AI plan, everyone shares roughly 35 to 50 checks or replies a day, and about 40 photo uploads. After that it gets less sure of itself, or asks you to type or come back later. Simple algebra keeps working, because it doesn&apos;t need AI.</p>
+          <h3>Real students</h3>
+          <p>None have used it yet, and no teacher has reviewed the notes or hints. So I can say it finds mistakes in my test questions. I can&apos;t say it helps anyone learn. That&apos;s the biggest gap, and it&apos;s what I&apos;d work on next.</p>
         </Section>
 
         <Section id="privacy">

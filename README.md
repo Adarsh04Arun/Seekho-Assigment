@@ -10,7 +10,7 @@ The site has five pages:
 - **Tutor:** type a question and working, or use photos.
 - **Example:** two simulated students make the same mistake and get different help.
 - **Design:** one mistake followed through the tutor, and how the AI agent is orchestrated.
-- **Docs:** market research, how it works, technical details, results and limits.
+- **Docs:** where the idea came from, how it works, technical details, what went wrong along the way, and limits.
 
 ## The approach
 
@@ -55,7 +55,7 @@ Student B is still learning when the example ends, and the tutor doesn't pretend
 - **Spending:** [27% of school students](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2160863) take private coaching.
 - **Access:** almost 90% of rural 14 to 16 year olds have [a smartphone at home](https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/feb/doc202524496701.pdf).
 
-Getting a solution is easy now, and AI tutors that guide you are becoming common too. I wanted to get one smaller thing right: the moment just after a wrong answer. Which line failed, why, and can the student now do one alone? The Docs page compares it with Photomath, ChatGPT study mode, Gemini Guided Learning, Khanmigo and PhysicsWallah.
+Getting a solution is easy now, and AI tutors that guide you are becoming common too. I wanted to get one smaller thing right: the moment just after a wrong answer. Which line failed, why, and can the student now do one alone? The Docs page has the story behind the idea and a short look at what students can already use.
 
 ## What makes it different
 
