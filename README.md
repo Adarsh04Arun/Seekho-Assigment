@@ -191,7 +191,7 @@ I wrote 48 cases: 24 for algebra and 24 across all 14 chapters. This is a sample
 
 Every case is listed in [algebra results](docs/evaluation-results.md) and [chapter results](docs/chapter-results.md).
 
-Run the tests with `uv run --no-project pytest` in `backend`. At the last run, 259 passed and one known problem, C24 above, failed as expected.
+Run the tests with `uv run --no-project pytest` in `backend`. At the last run, 270 passed and one known problem, C24 above, failed as expected.
 
 **All chapters.** On 24 cases, run once with the main model, the tutor found the first wrong line in 15 of 15 and accepted 9 of 9 correct solutions. It named the chapter in 22 of 24. I've changed the AI instructions since then, so this needs running again.
 

@@ -299,7 +299,7 @@ mastery(skill)     = share of the score where the skill is known`}</code></pre>
           <h3>The real reason behind a mistake</h3>
           <p>If someone writes 3(x + 5) as 3x + 8, did they slip, or did they add instead of multiply? My tutor calls it a slip. I think it&apos;s the second one. I left that test failing on purpose, because tuning the rules to pass one case would only make my results look better than they are.</p>
           <h3>Hints that say too much</h3>
-          <p>The guardrails catch equations, wrong sums and common phrases. They don&apos;t catch a hint that gives the idea away in clever wording. In one test it asked whether to use &quot;just the cloud&apos;s height or the height plus the point&apos;s elevation&quot;, which is pretty much the answer.</p>
+          <p>The guardrails catch equations, wrong sums and common phrases. They don&apos;t catch every hint that gives the idea away in clever wording. The AI kept asking things like &quot;just the cloud&apos;s height, or the observer&apos;s height too?&quot;, which is pretty much the answer. I block that kind now, but I&apos;m sure it can find another way.</p>
           <h3>Busy days</h3>
           <p>On the free AI plan, everyone shares roughly 35 to 50 checks or replies a day, and about 40 photo uploads. After that it gets less sure of itself, or asks you to type or come back later. Simple algebra keeps working, because it doesn&apos;t need AI.</p>
           <h3>Real students</h3>

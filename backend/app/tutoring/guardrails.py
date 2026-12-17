@@ -36,6 +36,11 @@ PRAISE = re.compile(
 # Seen from the live model: "What change should you make on the right side to"
 UNFINISHED = re.compile(r"([A-Za-z]{2,}|,)\s*$")
 
+# "Just the cloud's height, or the observer's height as well?" One of the choices is the answer.
+CHOICE = re.compile(r"\b(just|only|is it|is that|does it|should it|whether)\b[^.?!]*\bor\b[^.?!]*\?", re.I)
+OPERATIONS = {"+": re.compile(r"\b(plus|add(s|ed|ing)?|sum of)\b", re.I),
+              "-": re.compile(r"\b(minus|subtract(s|ed|ing)?|difference between)\b", re.I)}
+
 FUNCTIONS = r"(?:sin|cos|tan|sec|cot|cosec|sqrt|pi)"
 
 
@@ -61,7 +66,7 @@ def check_hint(text: str, *, action: str, rule: str, built_in: str, question: st
         try:
             broken = unsafe_text(text) or (
                 "answer" if (reveals_key(text, key, said) if key else reveals_answer(text, question, known_lines)) else
-                "idea" if gives_away_idea(text, action, rule, built_in) else
+                "idea" if gives_away_idea(text, action, rule, built_in) or names_the_missing_step(text, action, key, said) else
                 "false_maths" if states_false_maths(text, said) else
                 "false_praise" if PRAISE.search(text) else None)
         except UnsupportedMath:
@@ -146,6 +151,16 @@ def reveals_key(text: str, key: AnswerKey, known: str) -> bool:
                 rf"(?<![\d.]){re.escape(value)}(?![\d])", seen):
             return True
     return False
+
+
+def names_the_missing_step(text: str, action: str, key: AnswerKey | None, said: str) -> bool:
+    """True if a first hint offers the idea as a choice, or names the operation the student left out."""
+    if action not in ("socratic_question", "small_hint"):
+        return False
+    if CHOICE.search(text):
+        return True
+    fix, seen = normalise(key.corrected_line) if key else "", normalise(said)
+    return any(sign in fix and sign not in seen and words.search(text) for sign, words in OPERATIONS.items())
 
 
 def gives_away_idea(text: str, action: str, rule: str, built_in: str) -> bool:

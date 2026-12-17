@@ -4,7 +4,8 @@ import pytest
 
 from app import llm
 from app.diagnosis.skill_map import MISCONCEPTIONS
-from app.tutoring.guardrails import check_hint, quote, states_false_maths, unsafe_text
+from app.schemas import AnswerKey
+from app.tutoring.guardrails import check_hint, names_the_missing_step, quote, states_false_maths, unsafe_text
 from app.tutoring.tutor import CHAPTER_HINTS, STRATEGY, template
 from helpers import begin
 
@@ -69,3 +70,28 @@ def test_ai_must_quote_what_the_student_said():
 def test_log_never_holds_the_message(caplog):
     check("It should be 2x + 6 = 14. See?")
     assert "answer" in caplog.text and "2x" not in caplog.text
+
+
+# Written by the live model for one mistake, tan 45° = y/b. The last is the built-in hint.
+@pytest.mark.parametrize("text,blocked", [
+    ("What vertical distance should you use in the tangent ratio – just the cloud's height or the sum of the observer's height above the lake and the cloud's height?", True),
+    ("What vertical distance does the 45° angle of depression relate to – just the cloud's height or something else?", True),
+    ("What should the numerator represent – just the cloud's height y, or the total vertical distance from your eye to its reflection?", True),
+    ("What vertical distance should appear in the tan 45° expression – just the cloud's height y, or does the observer's height h need to be added?", True),
+    ("What vertical distance does it relate to – is it just the cloud's height above the lake, or does the observer's own height above the lake add to it?", True),
+    ("What length represents the opposite side? Think about the observer's height above the lake and how it adds to the cloud's distance.", True),
+    ("What vertical distance from your eye to the reflected cloud should be used in the tangent ratio?", False),
+    ("What vertical distance should be used as the opposite side when applying tan 45°?", False),
+    ("From the observer at height h, what total vertical distance does that line cover before reaching the image?", False),
+    ("Look again at this line: tan 45° = y/b = 1. Which rule or fact did you use to get it?", False),
+])
+def test_first_hint_does_not_name_the_missing_step(text, blocked):
+    key = AnswerKey(chapter=9, corrected_line="tan 45° = (y + h)/b", final_answer="y = h(1 + tan α)/(1 - tan α)")
+    said = "The angle of elevation of a cloud from a point h metres above a lake is α. tan 45° = y/b = 1"
+    assert names_the_missing_step(text, "socratic_question", key, said) is blocked
+    assert not names_the_missing_step(text, "visual_explanation", key, said)
+
+
+def test_built_in_first_hints_do_not_name_the_missing_step():
+    texts = [m[a] for m in MISCONCEPTIONS.values() for a in ("socratic_question", "small_hint") if a in m]
+    assert [t for t in texts if names_the_missing_step(t, "small_hint", None, "")] == []
