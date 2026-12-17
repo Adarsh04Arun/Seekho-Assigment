@@ -23,6 +23,17 @@ The obvious way to build this is to send the photo to an AI model and ask it to 
 
 So I split the job up. Code checks what can be checked exactly. AI does what code can't: read handwriting, judge the other chapters and word the hints. Fixed rules decide what help to give, and change it when it isn't working. The student isn't done until they solve a new question with no hints.
 
+## Assumptions I made
+
+The brief left a few things open, so here's how I read them:
+
+- **"Class 10 maths" means all 14 CBSE chapters.** Anything beyond that, like calculus, is refused with a reason.
+- **The photo is handwritten, and the AI can misread it.** So the student checks the text before anything is marked.
+- **"Reach the correct solution" means the student gets there.** The tutor gives hints first. It shows the full working only if they run out, or if the student asks after two.
+- **"Gets it" means solving a new question without hints.** Fixing the first one with help isn't enough.
+- **A confused student needs a different explanation, not the same one again.** So each new hint takes another route.
+- **The two demo students are simulated.** I had no real students to test with, so their replies are scripted.
+
 ## Two students, one mistake
 
 Both students write `2x + 3 = 14` after `2(x + 3) = 14`. You can step through them on the **Example** page. The students are simulated and their replies are scripted, but the tutor works out each response as it goes.
